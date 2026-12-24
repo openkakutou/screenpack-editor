@@ -123,7 +123,13 @@ export function renderFieldsPanel(
   } else {
     section("place", t("fields.sectionPlace", "Place"), place, true);
   }
-  section("look", t("fields.sectionLook", "Look"), content.look, false);
+  const placeIsInColumn = options.placeHost === undefined;
+  section(
+    "look",
+    t("fields.sectionLook", "Look"),
+    content.look,
+    !placeIsInColumn,
+  );
   section(
     "sprite",
     t("fields.sectionSprite", "Sprite sheet"),

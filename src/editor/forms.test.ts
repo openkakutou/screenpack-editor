@@ -587,6 +587,28 @@ describe("the fields in folded sections", () => {
     expect(sections.map((s) => s.open)).toEqual([true, false, false, false]);
   });
 
+  it("opens Look first when the place is under the picture, so the column is never empty", () => {
+    const root = document.createElement("div");
+
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/logo",
+      screen: "title",
+      editable: true,
+      placeHost: document.createElement("div"),
+    });
+
+    const sections = [
+      ...root.querySelectorAll<HTMLDetailsElement>("details.fields__section"),
+    ];
+
+    expect(sections.map((s) => [s.dataset.section, s.open])).toEqual([
+      ["look", true],
+      ["sprite", false],
+      ["transition", false],
+    ]);
+  });
+
   it("puts the place under the picture when a host is given, and nothing of it in the column", () => {
     const root = document.createElement("div");
     const placeHost = document.createElement("div");
