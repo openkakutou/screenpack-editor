@@ -9,11 +9,13 @@ import {
   fact,
   note,
   numberControl,
+  pairFields,
   selectControl,
   switchControl,
   textControl,
 } from "./controls.ts";
-import { type FormContext, setValue } from "./form-context.ts";
+import { ACCEPT } from "./files.ts";
+import { type FormContext, addFontAndUse, setValue } from "./form-context.ts";
 
 export interface StylesPanelView {
   /** The style being edited, as "root:<id>" or "screen:<id>". */
@@ -124,13 +126,7 @@ function styleForm(options: StylesPanelOptions, ref: StyleRef): HTMLElement[] {
   );
   const fields: HTMLElement[] = [
     sample(options, style),
-    selectControl(
-      "font",
-      t("styles.font", "Font"),
-      String(style.font ?? ""),
-      fonts.map((f): [string, string] => [f, f]),
-      (value) => set("font", value),
-    ),
+    fontControl(options, base, String(style.font ?? ""), fonts, set),
     numberControl(
       "size",
       t("styles.size", "Size (units of the picture's height)"),
@@ -224,7 +220,7 @@ function styleForm(options: StylesPanelOptions, ref: StyleRef): HTMLElement[] {
       ),
     );
   }
-  return fields;
+  return pairFields(fields, "shadow.x", "shadow.y");
 }
 
 /** A line of text in the style, at the size it has on the picture. */
@@ -302,5 +298,41 @@ function addStyleForm(options: StylesPanelOptions): HTMLElement {
     options.redraw();
   });
   wrap.append(input, button);
+  return wrap;
+}
+
+/** The style's font: chosen among the screenpack's fonts, or a font file added from the computer. */
+function fontControl(
+  options: StylesPanelOptions,
+  base: string[],
+  value: string,
+  fonts: string[],
+  set: (key: string, value: unknown) => void,
+): HTMLElement {
+  const wrap = document.createElement("div");
+  wrap.className = "control-file styles__font";
+  wrap.dataset.field = "font";
+  const select = selectControl(
+    "font-choice",
+    t("styles.font", "Font"),
+    value,
+    fonts.map((f): [string, string] => [f, f]),
+    (chosen) => set("font", chosen),
+  );
+  select.removeAttribute("data-field");
+  const add = document.createElement("wuik-file-button");
+  add.setAttribute("accept", ACCEPT.font);
+  add.textContent = t("controls.addFile", "Add…");
+  add.setAttribute(
+    "aria-label",
+    t("styles.addFont", "Add a font file from your computer"),
+  );
+  add.addEventListener("wuik-files-selected", (event) => {
+    const file = (event as CustomEvent<{ files: File[] }>).detail.files[0];
+    if (file !== undefined) {
+      void addFontAndUse(options, file, [...base, "font"]);
+    }
+  });
+  wrap.append(select, add);
   return wrap;
 }

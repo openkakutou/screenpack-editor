@@ -11,6 +11,7 @@ Available now (0.1.0): open, see, place, save.
 - The picture can be shown at 16:9 or 4:3, and in a state: the title's prompt or menu, the select with one player or two.
 - Choose a part by click, in the list, or with Tab; it is outlined. Move it by drag or arrow keys (1 unit, 10 with Shift): its anchor is kept, its offset is written. Resize it from the corner where it has a size. Its fields are beside, in words. One undo step per gesture.
 - Forms in words for what a creator changes first: text styles (with a sample), colours, opacity, images (from the folder or your computer), sprite frames, menu sounds and music, menus (spacing, entries shown, order, hidden), the title's demo, a screen's transitions.
+- Frames and animations of a sprite sheet chosen by thumbnail, a new sprite sheet from an image, a font from your computer; a menu's spacing and entries dragged on the picture; the character grid, the sort rule and the team menu's count; the transitions of a screen or an element, replayed under the picture.
 - A screen taken from the default screenpack is made yours with one button; a new screenpack starts from a name.
 - A problem of a save opens the field it is about.
 - Save writes only the files that changed, over the original bytes: comments, spacing, order and line endings stay. Written into the screenpack's folder where the browser allows it, downloaded otherwise.
@@ -23,7 +24,7 @@ Requires Node.js `^20.19.0` or `>=22.12.0`.
 
 ```sh
 npm install
-npm run wasm:download -- v0.13.0   # the screenpack library's WebAssembly build, into public/wasm/screenpack/
+npm run wasm:download -- v0.14.0   # the screenpack library's WebAssembly build, into public/wasm/screenpack/
 npm run dev
 ```
 

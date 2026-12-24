@@ -341,3 +341,224 @@ describe("the sounds", () => {
     expect(getAt(model, ["music", "loopStartMs"])).toBe(1200);
   });
 });
+
+describe("a font added from the computer", () => {
+  it("is added to the folder, named in the fonts of the screenpack and given to the style, as one step", async () => {
+    const root = document.createElement("div");
+    const view: StylesPanelView = { chosen: null };
+    const draw = (): void =>
+      renderStylesPanel(root, {
+        ...context(),
+        screen: "title",
+        view,
+        family: () => undefined,
+        unitPx: () => 4.5,
+        ensureFont: () => undefined,
+        redraw: draw,
+      });
+    draw();
+    const id = (view.chosen ?? "").slice("root:".length);
+    const button = root.querySelector(
+      '[data-field="font"] wuik-file-button, .styles__font wuik-file-button',
+    ) as HTMLElement;
+
+    button.dispatchEvent(
+      new CustomEvent("wuik-files-selected", {
+        detail: { files: [new File(["x"], "Fancy Face.ttf")], rejected: [] },
+        bubbles: true,
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(getAt(model, ["fonts", "fancy-face"])).toBe(
+        "fonts/Fancy-Face.ttf",
+      ),
+    );
+
+    expect(getAt(model, ["textStyles", id, "font"])).toBe("fancy-face");
+    expect(getScreenpackDocument()?.added.has("fonts/Fancy-Face.ttf")).toBe(
+      true,
+    );
+    const lines = await save();
+    expect(Object.keys(lines).sort()).toEqual([
+      "fonts/Fancy-Face.ttf",
+      "screenpack.json",
+    ]);
+    stack.undo();
+    expect(getAt(model, ["fonts", "fancy-face"])).toBeUndefined();
+  });
+});
+
+describe("a new sprite sheet from an image", () => {
+  it("is a sheet file named by the person, with the picture's whole as a frame, shown by the element, in one step", async () => {
+    const { addSheetFromImage } = await import("./form-context.ts");
+
+    await addSheetFromImage(
+      context(),
+      "My Sheet",
+      new File(["x"], "Hero Art.png"),
+      ["screens", "title", "logo"],
+      async () => ({ width: 64, height: 32 }),
+    );
+
+    expect(getAt(model, ["sheets", "images/my-sheet.json"])).toEqual({
+      image: "Hero-Art.png",
+      frames: { all: [0, 0, 64, 32] },
+      animations: {},
+    });
+    expect(getAt(model, ["screens", "title", "logo", "sheet"])).toBe(
+      "images/my-sheet.json",
+    );
+    expect(getAt(model, ["screens", "title", "logo", "frame"])).toBe("all");
+    expect(getAt(model, ["screens", "title", "logo", "image"])).toBeUndefined();
+    const lines = await save();
+    expect(Object.keys(lines).sort()).toEqual([
+      "images/Hero-Art.png",
+      "images/my-sheet.json",
+      "screens/title.json",
+    ]);
+    stack.undo();
+    expect(getAt(model, ["sheets", "images/my-sheet.json"])).toBeUndefined();
+    expect(getAt(model, ["screens", "title", "logo", "image"])).toBe(
+      "images/logo.png",
+    );
+  });
+});
+
+describe("the character grid, the sort rule and the team menu", () => {
+  it("edits the grid's columns, rows, cell size and spacing, in pairs", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "characterSelect/grid",
+      screen: "characterSelect",
+      editable: true,
+    });
+
+    expect(root.querySelectorAll(".controls__pair")).not.toHaveLength(0);
+    change(root, "columns", { value: "12" });
+    change(root, "cellHeight", { value: "10.5" });
+    change(root, "gapX", { value: "2" });
+
+    expect(
+      getAt(model, ["screens", "characterSelect", "grid", "columns"]),
+    ).toBe(12);
+    expect(
+      getAt(model, ["screens", "characterSelect", "grid", "cellSize"]),
+    ).toEqual([9, 10.5]);
+    expect(
+      getAt(model, ["screens", "characterSelect", "grid", "spacing"]),
+    ).toEqual([2, 1]);
+    expect(Object.keys(await save())).toEqual(["screens/characterSelect.json"]);
+  });
+
+  it("edits the sort rule of the select screens", () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: null,
+      screen: "stageSelect",
+      editable: true,
+    });
+
+    change(root, "sort.by", { value: "author" });
+    change(root, "sort.descending", { checked: true });
+
+    expect(getAt(model, ["screens", "stageSelect", "sort"])).toEqual({
+      by: "author",
+      descending: true,
+    });
+  });
+
+  it("edits each side of the team menu apart: its entries and its count of fighters, with fields named by side", () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "characterSelect/teamMenu",
+      screen: "characterSelect",
+      editable: true,
+    });
+
+    change(root, "p2.hidden", { value: "tag" });
+    change(root, "p1.count.offsetX", { value: "-20" });
+    change(root, "p2.count.countGapX", { value: "4" });
+
+    expect(
+      getAt(model, ["screens", "characterSelect", "teamMenu", "p2", "hidden"]),
+    ).toEqual(["tag"]);
+    expect(
+      getAt(model, ["screens", "characterSelect", "teamMenu", "p1", "hidden"]),
+    ).not.toEqual(["tag"]);
+    expect(
+      getAt(model, [
+        "screens",
+        "characterSelect",
+        "teamMenu",
+        "p1",
+        "count",
+        "offset",
+        "0",
+      ]),
+    ).toBe(-20);
+    expect(
+      (
+        getAt(model, [
+          "screens",
+          "characterSelect",
+          "teamMenu",
+          "p2",
+          "count",
+          "spacing",
+        ]) as number[]
+      )[0],
+    ).toBe(4);
+  });
+});
+
+describe("the transition of an element", () => {
+  it("is edited where the element is, and a new effect is written with its time", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/logo",
+      screen: "title",
+      editable: true,
+    });
+
+    change(root, "transition.in.ms", { value: "800" });
+    change(root, "transition.out.kind", { value: "fade" });
+
+    expect(
+      getAt(model, ["screens", "title", "logo", "transition", "in", "ms"]),
+    ).toBe(800);
+    expect(
+      getAt(model, ["screens", "title", "logo", "transition", "out"]),
+    ).toEqual({ kind: "fade", ms: 300 });
+    expect(Object.keys(await save())).toEqual(["screens/title.json"]);
+  });
+});
+
+describe("the frame or animation of a sprite sheet", () => {
+  it("is chosen by thumbnail: a frame clears the animation, as one step", () => {
+    HTMLCanvasElement.prototype.getContext = (() => null) as never;
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "characterSelect/cursor/p1",
+      screen: "characterSelect",
+      editable: true,
+    });
+    const node = ["screens", "characterSelect", "cursor", "p1"];
+    expect(getAt(model, [...node, "animation"])).toBe("pulse");
+
+    const on = [
+      ...root.querySelectorAll<HTMLElement>(".sheet-picker__item"),
+    ].find((b) => b.textContent === "on");
+    on?.click();
+
+    expect(getAt(model, [...node, "frame"])).toBe("on");
+    expect(getAt(model, [...node, "animation"])).toBeUndefined();
+    stack.undo();
+    expect(getAt(model, [...node, "animation"])).toBe("pulse");
+    expect(stack.canUndo).toBe(false);
+  });
+});

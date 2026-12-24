@@ -119,3 +119,42 @@ export function addFileAndSet(
     },
   });
 }
+
+/**
+ * Adds a file and sets several fields of the model as one step (a font added from the computer: the
+ * file, its id in `fonts`, and the style that now uses it). `undefined` as a value removes the key.
+ */
+export function addFileAndSetMany(
+  stack: CommandStack,
+  model: Model,
+  path: string,
+  bytes: Uint8Array,
+  sets: readonly (readonly [Path, unknown])[],
+  changed: () => void,
+): void {
+  const before = sets.map(([field]) => getAt(model, field));
+  const put = (field: Path, value: unknown): void => {
+    if (value === undefined) removeAt(model, field);
+    else setAt(model, field, value);
+  };
+  stack.push({
+    do: () => {
+      const doc = getScreenpackDocument();
+      if (doc === null) return;
+      doc.files = { ...doc.files, [path]: bytes };
+      doc.added.add(path);
+      for (const [field, value] of sets) put(field, value);
+      changed();
+    },
+    undo: () => {
+      const doc = getScreenpackDocument();
+      if (doc === null) return;
+      const files = { ...doc.files };
+      delete files[path];
+      doc.files = files;
+      doc.added.delete(path);
+      sets.forEach(([field], i) => put(field, before[i]));
+      changed();
+    },
+  });
+}

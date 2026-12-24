@@ -126,7 +126,7 @@ func main() {
 		mine := fmt.Sprintf("%s/%s.png", out, c.name)
 		save(mine, render(pack, &list, w, h))
 		if len(os.Args) > 2 && c.game != "" {
-			compareInk(c.name, os.Args[2]+"/"+c.game+".png", mine, thr())
+			compareInk(c.name, os.Args[2]+"/"+c.game+".png", mine, thr(), c.ignore)
 		}
 	}
 }

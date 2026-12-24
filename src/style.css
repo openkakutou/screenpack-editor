@@ -519,16 +519,34 @@ wuik-list-row wuik-tag {
   color: var(--wuik-color-text-muted);
 }
 
-.control-colour,
-.control-file,
-.sounds__row {
+.control-colour {
   display: flex;
   flex-direction: column;
   gap: var(--wuik-space-2);
 }
 
+/* A file: the choice and "Add…" on one line; for a sound, "Play" too. */
+.control-file,
 .sounds__row {
-  align-items: stretch;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--wuik-space-2);
+}
+
+.control-file > wuik-select,
+.sounds__row > .control-file {
+  flex: 1;
+  min-width: 0;
+}
+
+.controls__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--wuik-space-2);
+}
+
+.controls__pair > * {
+  min-width: 0;
 }
 
 .styles__sample {
@@ -553,4 +571,68 @@ wuik-list-row wuik-tag {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--wuik-space-2);
+}
+
+/* A menu's two handles at the bottom of its box: the spacing on the left, the entries shown on the right. */
+.preview__handle--spacing,
+.preview__handle--entries {
+  cursor: ns-resize;
+}
+
+/* Under the picture: the replay of the transitions and the time slider. */
+.workspace__timeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--wuik-space-3);
+}
+
+.workspace__time {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+/* The thumbnails of the frames and animations of a sprite sheet. */
+.sheet-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wuik-space-2);
+}
+
+.sheet-picker__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wuik-space-2);
+}
+
+.sheet-picker__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wuik-space-1);
+  padding: var(--wuik-space-1);
+  border: 1px solid var(--wuik-color-border);
+  border-radius: var(--wuik-radius-button);
+  background: var(--wuik-color-surface);
+  color: var(--wuik-color-text);
+  font: inherit;
+  font-size: var(--wuik-font-size-sm);
+  cursor: pointer;
+}
+
+.sheet-picker__item[aria-pressed="true"] {
+  border-color: var(--wuik-color-primary);
+  outline: 2px solid var(--wuik-color-primary);
+}
+
+.sheet-picker__item:focus-visible {
+  outline: 2px solid var(--wuik-color-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.sheet-picker__item canvas {
+  width: 44px;
+  height: 44px;
+  background: #14131c;
+  image-rendering: pixelated;
 }

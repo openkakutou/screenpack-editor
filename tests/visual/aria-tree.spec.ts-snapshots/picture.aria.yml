@@ -8,4 +8,7 @@
   - option "Menu" [selected]
   - option "Press start"
 - 'application "Picture of the screen: Tab chooses a part, the arrow keys move it"'
+- button "Replay the transitions"
+- slider "Time since the screen appeared (ms)": /\d+/
+- text: /\d+/
 - status

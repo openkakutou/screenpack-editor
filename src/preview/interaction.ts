@@ -76,3 +76,32 @@ export function cornerHandle(part: DrawPart, size: number): Box {
     h: size,
   };
 }
+
+/** How many rows a menu's box holds: its height over the distance between two entries (at least one). */
+export function menuRows(heightPx: number, pitchPx: number): number {
+  if (!(pitchPx > 0)) {
+    return 1;
+  }
+  return Math.max(1, Math.round(heightPx / pitchPx));
+}
+
+/** The spacing a menu has when the bottom of its box is dragged by dyUnits: every row follows, so each moves by its share. */
+export function spacingAfterDrag(
+  from: number,
+  dyUnits: number,
+  rows: number,
+): number {
+  return Math.max(0.5, Math.round((from + dyUnits / rows) * 10) / 10);
+}
+
+/** How many entries a menu shows when its bottom edge is dragged by dyPx: one more for each pitch dragged. */
+export function entriesAfterDrag(
+  from: number,
+  dyPx: number,
+  pitchPx: number,
+): number {
+  if (!(pitchPx > 0)) {
+    return from;
+  }
+  return Math.max(1, from + Math.round(dyPx / pitchPx));
+}

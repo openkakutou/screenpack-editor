@@ -168,4 +168,24 @@ describe("the controls", () => {
       ["images/missing.png"],
     );
   });
+
+  it("fileControl shows a file's name without its folder, and the folder where two files share a name", () => {
+    const control = fileControl(
+      "sound",
+      "Sound",
+      "sound",
+      "sounds/a.ogg",
+      {
+        "sounds/a.ogg": new Uint8Array(),
+        "sounds/b.ogg": new Uint8Array(),
+        "sounds/old/b.ogg": new Uint8Array(),
+      },
+      () => undefined,
+      () => undefined,
+    );
+
+    expect(
+      [...control.querySelectorAll("option")].map((o) => o.textContent),
+    ).toEqual(["a.ogg", "sounds/b.ogg", "sounds/old/b.ogg"]);
+  });
 });

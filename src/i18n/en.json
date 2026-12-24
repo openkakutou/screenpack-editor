@@ -19,7 +19,8 @@
     "languageLabel": "Language"
   },
   "controls": {
-    "addFile": "Add from your computer…",
+    "addFile": "Add…",
+    "addFileLong": "Add a file from your computer",
     "colourOpacity": "Opacity of the colour"
   },
   "directions": {
@@ -27,7 +28,12 @@
     "vertical": "Vertical"
   },
   "effects": {
+    "easeIn": "Ease in",
+    "easeInOut": "Ease in and out",
+    "easeOut": "Ease out",
+    "easingDefault": "Ease out (default)",
     "fade": "Fade",
+    "linear": "Linear",
     "none": "None",
     "scale": "Scale",
     "slide": "Slide"
@@ -41,7 +47,13 @@
     "anchor": "Hangs from",
     "animation": "Animation",
     "borrowedScreen": "This screen comes from the default screenpack, so it cannot be changed here yet.",
+    "cellHeight": "Cell height",
+    "cellWidth": "Cell width",
     "colour": "Colour",
+    "columns": "Columns",
+    "count": "Count of fighters",
+    "countGapX": "Icons apart, across",
+    "countGapY": "Icons apart, down",
     "demoEnabled": "Demo when idle",
     "demoFight": "Length of a demo fight (ms)",
     "demoIdle": "Idle time before the demo (ms)",
@@ -50,11 +62,15 @@
     "disabledStyle": "Disabled entry style",
     "entryStyle": "Entry style",
     "flaggedStyle": "Flagged entry style",
-    "followsOther": "Follows the other side",
+    "followsOther": "Automatic",
     "frame": "Frame",
+    "gapX": "Space between cells, across",
+    "gapY": "Space between cells, down",
     "height": "Height",
     "hidden": "Entries hidden",
     "image": "Image",
+    "newSheet": "New sprite sheet from an image…",
+    "newSheetName": "Name of a new sprite sheet",
     "none": "Choose a part on the picture or in the list to see its fields.",
     "notInFile": "This part is not in the screenpack's own files: the game takes it from the default screenpack. Copying it into the screenpack comes in a later version.",
     "nothing": "None",
@@ -64,14 +80,21 @@
     "order": "Entries listed first, in order",
     "pivot": "Held by",
     "pivotSame": "Same as where it hangs from",
+    "rows": "Rows",
     "screenHeading": "This screen",
     "sheet": "Sprite sheet",
+    "sortBy": "Sort the list by",
+    "sortDescending": "Largest first",
     "spacing": "Space between entries",
     "style": "Text style",
     "text": "Text",
+    "transitionDelay": "Delay (ms)",
+    "transitionEasing": "Easing",
+    "transitionFrom": "Comes from",
     "transitionIn": "Appears: effect",
     "transitionMs": "Time (ms)",
     "transitionOut": "Leaves: effect",
+    "transitionScale": "Starts at (share of its size)",
     "valueStyle": "Value style",
     "visibleEntries": "Entries shown at once",
     "width": "Width"
@@ -145,7 +168,6 @@
     "matchSetup": "Match setup",
     "moveList": "Move list",
     "options": "Options",
-    "own": "Own",
     "pause": "Pause menu",
     "results": "Results",
     "stageSelect": "Stage select",
@@ -171,6 +193,7 @@
     "openHeading": "Open another screenpack",
     "picture": "Picture",
     "pictureLabel": "Picture of the screen: Tab chooses a part, the arrow keys move it",
+    "replay": "Replay the transitions",
     "screens": "Screens",
     "selection": "{{part}}: {{x}} across, {{y}} down",
     "shortcuts": "Shortcuts",
@@ -186,6 +209,7 @@
     "tabFields": "Fields",
     "tabSounds": "Sounds",
     "tabStyles": "Text styles",
+    "time": "Time since the screen appeared (ms)",
     "unsaved": "Unsaved changes"
   },
   "shortcuts": {
@@ -194,6 +218,17 @@
     "sectionLabel": "Keyboard Shortcuts",
     "shiftArrows": "Shift + arrow keys: move it by 10 units",
     "tab": "Tab, Shift + Tab: choose the next or previous part of the picture"
+  },
+  "sides": {
+    "bottom": "The bottom",
+    "left": "The left",
+    "right": "The right",
+    "top": "The top"
+  },
+  "sort": {
+    "author": "Author",
+    "displayName": "Name",
+    "folder": "Folder"
   },
   "sounds": {
     "heading": "Menu sounds",
@@ -213,6 +248,7 @@
   },
   "styles": {
     "add": "Add a style",
+    "addFont": "Add a font file from your computer",
     "align": "Alignment",
     "align.center": "Centre",
     "align.left": "Left",

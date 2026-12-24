@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { DrawPart } from "../wasm/types.ts";
 import {
   cornerHandle,
+  entriesAfterDrag,
   hitTest,
+  menuRows,
   nextPart,
   pixelsToUnits,
+  spacingAfterDrag,
 } from "./interaction.ts";
 
 function part(
@@ -82,5 +85,25 @@ describe("cornerHandle", () => {
       w: 10,
       h: 10,
     });
+  });
+});
+
+describe("menus dragged on the picture", () => {
+  it("counts the rows of a menu's box by its height over the distance between entries, at least one", () => {
+    expect(menuRows(130, 29.25)).toBe(4);
+    expect(menuRows(5, 29.25)).toBe(1);
+    expect(menuRows(100, 0)).toBe(1);
+  });
+
+  it("changes the spacing by the share of the drag each row takes, to a tenth, never under half a unit", () => {
+    expect(spacingAfterDrag(6.5, 6, 4)).toBe(8);
+    expect(spacingAfterDrag(6.5, -100, 4)).toBe(0.5);
+  });
+
+  it("adds an entry for each pitch dragged down, removes one for each dragged up, never under one", () => {
+    expect(entriesAfterDrag(4, 60, 29.25)).toBe(6);
+    expect(entriesAfterDrag(4, -60, 29.25)).toBe(2);
+    expect(entriesAfterDrag(2, -300, 29.25)).toBe(1);
+    expect(entriesAfterDrag(4, 60, 0)).toBe(4);
   });
 });

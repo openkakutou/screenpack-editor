@@ -20,16 +20,23 @@ import {
   note,
   numberControl,
   opacityControl,
+  pairFields,
+  scopeFields,
   selectControl,
   switchControl,
   textControl,
 } from "./controls.ts";
+import { ACCEPT } from "./files.ts";
 import {
   type FormContext,
   addAndPoint,
+  addSheetFromImage,
   setValue,
+  setValues,
   styleIds,
 } from "./form-context.ts";
+import { type Sheet, renderSheetPicker } from "./sheet-picker.ts";
+import { transitionFields } from "./transition-fields.ts";
 
 export interface FieldsPanelOptions extends FormContext {
   /** The chosen part's id, `null` when none is. */
@@ -78,7 +85,8 @@ export function renderFieldsPanel(
     );
   }
   const id = options.id;
-  const at = (key: string): string[] => ["screens", ...id.split("/"), key];
+  const base = ["screens", ...id.split("/")];
+  const at = (key: string): string[] => [...base, key];
   const edit = (key: string, value: unknown): void =>
     setValue(options, at(key), value);
   const editable = options.editable;
@@ -88,6 +96,7 @@ export function renderFieldsPanel(
   }
   root.append(...contentFields(part, options, editable, at, edit));
   root.append(...menuFields(part, options, editable, edit));
+  root.append(...gridFields(part, editable, edit));
   for (const side of ["p1", "p2"]) {
     const sub = part[side];
     if (
@@ -104,10 +113,26 @@ export function renderFieldsPanel(
       );
       root.appendChild(title);
       root.append(
-        ...menuFields(sub as PartNode, options, editable, (key, value) =>
-          setValue(options, [...at(side), key], value),
+        ...scopeFields(
+          menuFields(sub as PartNode, options, editable, (key, value) =>
+            setValue(options, [...at(side), key], value),
+          ),
+          `${side}.`,
         ),
       );
+      const count = asObject<PartNode>((sub as PartNode).count);
+      if (editable && count !== undefined) {
+        const heading = document.createElement("h5");
+        heading.className = "fields__subheading";
+        heading.textContent = t("fields.count", "Count of fighters");
+        root.append(
+          heading,
+          ...scopeFields(
+            countFields(count, options, [...at(side), "count"]),
+            `${side}.count.`,
+          ),
+        );
+      }
     }
   }
 }
@@ -157,7 +182,7 @@ function placementFields(
   ];
   const size = sizeOf(part);
   if (size !== null) {
-    const empty = t("fields.followsOther", "Follows the other side");
+    const empty = t("fields.followsOther", "Automatic");
     fields.push(
       numberControl(
         "width",
@@ -175,7 +200,11 @@ function placementFields(
       ),
     );
   }
-  return fields;
+  return pairFields(
+    pairFields(fields, "offsetX", "offsetY"),
+    "width",
+    "height",
+  );
 }
 
 function contentFields(
@@ -232,8 +261,11 @@ function contentFields(
       ),
     );
   }
+  const element = at("").slice(0, -1);
   if (typeof part.sheet === "string" && part.sheet !== "") {
-    fields.push(...sheetFields(part, options, edit));
+    fields.push(...sheetFields(part, options, at));
+  } else if (part.type === "image") {
+    fields.push(...newSheetFields(options, element));
   }
   if (part.type === "rect" || part.type === "text") {
     fields.push(
@@ -244,6 +276,9 @@ function contentFields(
         (value) => edit("color", value),
       ),
     );
+  }
+  if (part.type !== undefined) {
+    fields.push(...transitionFields(options, element, "transition."));
   }
   if (part.type !== undefined) {
     const opacity = typeof part.opacity === "number" ? part.opacity : null;
@@ -259,45 +294,69 @@ function contentFields(
   return fields;
 }
 
-// The frame or the animation of a sprite sheet an element shows, chosen among the sheet's own.
+// The frame or the animation of a sprite sheet an element shows, chosen by thumbnail among the sheet's own.
 function sheetFields(
   part: PartNode,
   options: FieldsPanelOptions,
-  edit: (key: string, value: unknown) => void,
+  at: (key: string) => string[],
 ): HTMLElement[] {
-  const sheet = asObject<{
-    frames?: Record<string, unknown>;
-    animations?: Record<string, unknown>;
-  }>(getAt(options.model, ["sheets", String(part.sheet)]));
-  const frames = Object.keys(sheet?.frames ?? {}).sort();
-  const animations = Object.keys(sheet?.animations ?? {}).sort();
-  const none = t("fields.nothing", "None");
+  const sheetPath = String(part.sheet);
+  const sheet = asObject<Sheet>(getAt(options.model, ["sheets", sheetPath]));
   const fields: HTMLElement[] = [
-    fact(t("fields.sheet", "Sprite sheet"), String(part.sheet)),
+    fact(t("fields.sheet", "Sprite sheet"), sheetPath),
   ];
-  if (frames.length > 0) {
-    fields.push(
-      selectControl(
-        "frame",
-        t("fields.frame", "Frame"),
-        String(part.frame ?? ""),
-        [["", none], ...frames.map((f): [string, string] => [f, f])],
-        (value) => edit("frame", value),
-      ),
-    );
-  }
-  if (animations.length > 0) {
-    fields.push(
-      selectControl(
-        "animation",
-        t("fields.animation", "Animation"),
-        String(part.animation ?? ""),
-        [["", none], ...animations.map((a): [string, string] => [a, a])],
-        (value) => edit("animation", value),
-      ),
-    );
-  }
+  if (sheet === undefined) return fields;
+  fields.push(
+    renderSheetPicker({
+      sheetPath,
+      sheet: {
+        image: String(sheet.image ?? ""),
+        frames: asObject<Record<string, number[]>>(sheet.frames) ?? {},
+        animations: asObject<Sheet["animations"]>(sheet.animations) ?? {},
+      },
+      files: options.files(),
+      frame: String(part.frame ?? ""),
+      animation: String(part.animation ?? ""),
+      onFrame: (id) =>
+        setValues(options, [
+          [at("frame"), id === "" ? undefined : id],
+          [at("animation"), undefined],
+        ]),
+      onAnimation: (id) =>
+        setValues(options, [
+          [at("animation"), id],
+          [at("frame"), undefined],
+        ]),
+    }),
+  );
   return fields;
+}
+
+// A new sprite sheet named by the person, from an image of their computer, for an element that shows an image.
+function newSheetFields(
+  options: FieldsPanelOptions,
+  element: string[],
+): HTMLElement[] {
+  let name = "";
+  const input = textControl(
+    "newSheetName",
+    t("fields.newSheetName", "Name of a new sprite sheet"),
+    "",
+    (value) => {
+      name = value.trim();
+    },
+  );
+  const add = document.createElement("wuik-file-button");
+  add.setAttribute("accept", ACCEPT.image);
+  add.dataset.field = "newSheet";
+  add.textContent = t("fields.newSheet", "New sprite sheet from an image…");
+  add.addEventListener("wuik-files-selected", (event) => {
+    const file = (event as CustomEvent<{ files: File[] }>).detail.files[0];
+    if (file !== undefined) {
+      void addSheetFromImage(options, name, file, element);
+    }
+  });
+  return [input, add];
 }
 
 const DIRECTIONS: [string, string][] = [
@@ -454,37 +513,134 @@ function screenFields(options: FieldsPanelOptions): HTMLElement[] {
       ),
     );
   }
-  const transition = asObject<Record<string, unknown>>(screen.transition) ?? {};
-  for (const [side, label] of [
-    ["in", t("fields.transitionIn", "Appears: effect")],
-    ["out", t("fields.transitionOut", "Leaves: effect")],
-  ] as const) {
-    const effect = asObject(transition[side]) ?? {};
+  const sort = asObject(screen.sort);
+  if (sort !== undefined) {
     fields.push(
       selectControl(
-        `transition.${side}.kind`,
-        label,
-        String(effect.kind ?? "none"),
-        ["none", "fade", "slide", "scale"].map((k): [string, string] => [
-          k,
-          t(`effects.${k}`, k),
-        ]),
-        (value) =>
-          setValue(options, [...screenPath, "transition", side, "kind"], value),
+        "sort.by",
+        t("fields.sortBy", "Sort the list by"),
+        String(sort.by ?? "folder"),
+        [
+          ["folder", t("sort.folder", "Folder")],
+          ["displayName", t("sort.displayName", "Name")],
+          ["author", t("sort.author", "Author")],
+        ],
+        (value) => setValue(options, [...screenPath, "sort", "by"], value),
       ),
-      numberControl(
-        `transition.${side}.ms`,
-        t("fields.transitionMs", "Time (ms)"),
-        Number(effect.ms ?? 0),
+      switchControl(
+        "sort.descending",
+        t("fields.sortDescending", "Largest first"),
+        Boolean(sort.descending),
         (value) =>
-          setValue(
-            options,
-            [...screenPath, "transition", side, "ms"],
-            value ?? 0,
-          ),
-        { integer: true },
+          setValue(options, [...screenPath, "sort", "descending"], value),
+      ),
+    );
+  }
+  fields.push(...transitionFields(options, screenPath, "transition."));
+  return fields;
+}
+
+// The character grid: how many cells, how big, how far apart.
+function gridFields(
+  part: PartNode,
+  editable: boolean,
+  edit: (key: string, value: unknown) => void,
+): HTMLElement[] {
+  if (!editable || typeof part.columns !== "number") {
+    return [];
+  }
+  const cell = (
+    Array.isArray(part.cellSize) ? part.cellSize : [0, 0]
+  ) as number[];
+  const gap = (Array.isArray(part.spacing) ? part.spacing : [0, 0]) as number[];
+  const fields = [
+    numberControl(
+      "columns",
+      t("fields.columns", "Columns"),
+      part.columns,
+      (value) => edit("columns", value ?? 1),
+      { integer: true },
+    ),
+    numberControl(
+      "rows",
+      t("fields.rows", "Rows"),
+      Number(part.rows ?? 1),
+      (value) => edit("rows", value ?? 1),
+      { integer: true },
+    ),
+    numberControl(
+      "cellWidth",
+      t("fields.cellWidth", "Cell width"),
+      cell[0],
+      (value) => edit("cellSize", [value ?? 1, cell[1]]),
+    ),
+    numberControl(
+      "cellHeight",
+      t("fields.cellHeight", "Cell height"),
+      cell[1],
+      (value) => edit("cellSize", [cell[0], value ?? 1]),
+    ),
+    numberControl(
+      "gapX",
+      t("fields.gapX", "Space between cells, across"),
+      gap[0],
+      (value) => edit("spacing", [value ?? 0, gap[1]]),
+    ),
+    numberControl(
+      "gapY",
+      t("fields.gapY", "Space between cells, down"),
+      gap[1],
+      (value) => edit("spacing", [gap[0], value ?? 0]),
+    ),
+  ];
+  return pairFields(
+    pairFields(
+      pairFields(fields, "columns", "rows"),
+      "cellWidth",
+      "cellHeight",
+    ),
+    "gapX",
+    "gapY",
+  );
+}
+
+// A team menu side's count of fighters: where its icons start and how far apart they are.
+function countFields(
+  count: PartNode,
+  options: FieldsPanelOptions,
+  base: string[],
+): HTMLElement[] {
+  const edit = (key: string, value: unknown): void =>
+    setValue(options, [...base, key], value);
+  const fields = isPlaceable(count) ? placementFields(count, true, edit) : [];
+  const gap = (Array.isArray(count.spacing) ? count.spacing : null) as
+    | number[]
+    | null;
+  if (gap !== null) {
+    fields.push(
+      pairFieldsOf(
+        numberControl(
+          "countGapX",
+          t("fields.countGapX", "Icons apart, across"),
+          gap[0],
+          (value) => edit("spacing", [value ?? 0, gap[1]]),
+        ),
+        numberControl(
+          "countGapY",
+          t("fields.countGapY", "Icons apart, down"),
+          gap[1],
+          (value) => edit("spacing", [gap[0], value ?? 0]),
+        ),
       ),
     );
   }
   return fields;
+}
+
+function pairFieldsOf(a: HTMLElement, b: HTMLElement): HTMLElement {
+  return pairFields(
+    [a, b],
+    String(a.dataset.field),
+    String(b.dataset.field),
+  )[0];
 }

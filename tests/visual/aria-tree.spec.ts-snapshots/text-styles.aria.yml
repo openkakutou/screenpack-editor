@@ -20,6 +20,7 @@
   - combobox "Font":
     - option "body"
     - option "display" [selected]
+  - button "Add…"
   - text: Size (units of the picture's height)
   - spinbutton "Size (units of the picture's height)": "4.2"
   - textbox "Colour": "#f0ece4"

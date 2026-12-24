@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A font added from the computer for a text style (the file goes in the folder, its name in the screenpack's fonts, the style takes it: one step).
+- The frames and animations of a sprite sheet are chosen by thumbnail; a new sprite sheet is made from an image of the computer and named by the person (one frame, the whole picture).
+- A menu's spacing and the entries it shows are dragged on the picture, from two handles at the bottom of its box.
+- The character grid's columns, rows, cell size and spacing; the select screens' sort rule; each side of the team menu's count of fighters (its place and the icons' spacing).
+- The transition of an element, and of a screen, with its kind, time, delay, easing and where it comes from; under the picture, a replay of the transitions and a slider for the time since the screen appeared.
+- The keyboard walk (the name of a new screenpack, the tabs, the button that makes a screen one's own) and a sound played through the audio context are tested in real Chromium: the sound's length and the context's own clock are read from the Play button.
+- `tools/fidelity/` compares twenty states of the game's own screens with the layout, among them the results, continue and error screens, the character select with two players and the team menu.
+
+### Changed
+
+- The fields of a position and of a size are two to a row; a sound's file, "Add…" and "Play" are on one line; only a screen taken from the default screenpack carries a tag ("Default", "Par défaut").
+- The samples the picture draws are the game's own entries (the title's menu, the pause menu, the options, the match setup, the results, the continue and the error texts).
+- A sound is played through the page's audio context.
+
+### Added
+
 - Forms for what a creator changes first, each field one step of the history, seen at once on the picture, and saved as its own lines:
   - the text styles (font, size, colour with its opacity, alignment, capitals, outline, shadow) in a tab of their own, with a sample at the size the picture has, and a way to add a style;
   - the colour of a rectangle or a text, the opacity of an element, its image (chosen among the images of the folder or added from the computer; the file is written by the next save), the frame or animation it shows from its sprite sheet;

@@ -6,6 +6,7 @@ import type { CommandStack } from "@openkakutou/web-ui-kit";
 import {
   commitMove,
   commitResize,
+  commitValue,
   nudgeOfKey,
   nudgePart,
 } from "../editor/part-edits.ts";
@@ -32,9 +33,12 @@ import type {
 import type { AssetStore } from "./asset-store.ts";
 import {
   cornerHandle,
+  entriesAfterDrag,
   hitTest,
+  menuRows,
   nextPart,
   pixelsToUnits,
+  spacingAfterDrag,
 } from "./interaction.ts";
 import { paintDrawing } from "./painter.ts";
 
@@ -59,6 +63,8 @@ export interface PreviewContext {
   onProblem(error: string, problems: Problem[]): void;
   bridgeOptions?: ScreenpackBridgeOptions;
   draw?: typeof drawScreen;
+  /** The clock a replay runs on: the page's, or a test's. */
+  clock?: { now(): number; next(callback: () => void): void };
   devicePixelRatio?: () => number;
 }
 
@@ -67,6 +73,10 @@ export interface PreviewHandle {
   setScreen(screen: ScreenName): void;
   /** The state the screen is shown in (title phase, players on the select). */
   setState(state: DrawState): void;
+  /** The time since the screen appeared that the picture is drawn at: a transition is seen part-way. */
+  setElapsed(ms: number): void;
+  /** Plays the screen's transitions from the start to their end, over `durationMs`. */
+  replay(durationMs: number): Promise<void>;
   /** The picture's proportion, width over height. */
   setAspect(ratio: number): void;
   select(id: string | null): void;
@@ -85,7 +95,16 @@ type Gesture =
       startY: number;
       from: [number, number];
     }
-  | { kind: "resize"; id: string; startX: number; startY: number; from: Size };
+  | { kind: "resize"; id: string; startX: number; startY: number; from: Size }
+  | { kind: "spacing"; id: string; startY: number; from: number; rows: number }
+  | {
+      kind: "entries";
+      id: string;
+      startY: number;
+      from: number;
+      shown: number;
+      pitchPx: number;
+    };
 
 export function createPreview(context: PreviewContext): PreviewHandle {
   const frame = document.createElement("div");
@@ -100,13 +119,22 @@ export function createPreview(context: PreviewContext): PreviewHandle {
   const handle = document.createElement("div");
   handle.className = "preview__handle";
   handle.hidden = true;
-  frame.append(canvas, outline, handle);
+  // A menu has two more handles at the bottom of its box: its spacing (left) and the entries it shows (right).
+  const spacingHandle = document.createElement("div");
+  spacingHandle.className = "preview__handle preview__handle--spacing";
+  spacingHandle.hidden = true;
+  const entriesHandle = document.createElement("div");
+  entriesHandle.className = "preview__handle preview__handle--entries";
+  entriesHandle.hidden = true;
+  frame.append(canvas, outline, handle, spacingHandle, entriesHandle);
 
   const draw = context.draw ?? drawScreen;
   let screen: ScreenName = "title";
   let selected: string | null = null;
   let drawing: Drawing | null = null;
   let state: DrawState = {};
+  let elapsed = ELAPSED_MS;
+  let replayToken = 0;
   let gesture: Gesture | null = null;
   let token = 0;
   let pending: Promise<void> | null = null;
@@ -131,6 +159,8 @@ export function createPreview(context: PreviewContext): PreviewHandle {
     if (part === undefined) {
       outline.hidden = true;
       handle.hidden = true;
+      spacingHandle.hidden = true;
+      entriesHandle.hidden = true;
       return;
     }
     const scale = 1 / dpr();
@@ -150,6 +180,22 @@ export function createPreview(context: PreviewContext): PreviewHandle {
       handle.style.left = `${box.x * scale}px`;
       handle.style.top = `${box.y * scale}px`;
     }
+    const node =
+      current === null ? undefined : findPart(current.model, part.id);
+    const menu =
+      current !== null &&
+      context.isEditable(screen) &&
+      node !== undefined &&
+      typeof node.spacing === "number" &&
+      "visibleEntries" in node;
+    spacingHandle.hidden = !menu;
+    entriesHandle.hidden = !menu;
+    if (menu) {
+      spacingHandle.style.left = `${part.x * scale}px`;
+      spacingHandle.style.top = `${(part.y + part.h) * scale}px`;
+      entriesHandle.style.left = `${(part.x + part.w) * scale}px`;
+      entriesHandle.style.top = `${(part.y + part.h) * scale}px`;
+    }
   }
 
   async function drawOnce(): Promise<void> {
@@ -165,7 +211,7 @@ export function createPreview(context: PreviewContext): PreviewHandle {
       screen,
       width,
       height,
-      ELAPSED_MS,
+      elapsed,
       state,
       context.bridgeOptions,
     );
@@ -252,6 +298,42 @@ export function createPreview(context: PreviewContext): PreviewHandle {
       }
       return;
     }
+    if (
+      (event.target === spacingHandle || event.target === entriesHandle) &&
+      selected !== null
+    ) {
+      const part = editablePart(selected);
+      const box = drawing.parts.find((candidate) => candidate.id === selected);
+      if (
+        part !== undefined &&
+        box !== undefined &&
+        typeof part.spacing === "number"
+      ) {
+        const pitchPx = part.spacing * (canvas.height / 100);
+        const rows = menuRows(box.h, pitchPx);
+        if (event.target === spacingHandle) {
+          gesture = {
+            kind: "spacing",
+            id: selected,
+            startY: point.y,
+            from: part.spacing,
+            rows,
+          };
+        } else {
+          const set = Number(part.visibleEntries ?? 0);
+          gesture = {
+            kind: "entries",
+            id: selected,
+            startY: point.y,
+            from: set,
+            shown: set > 0 ? set : rows,
+            pitchPx,
+          };
+        }
+        frame.setPointerCapture?.(event.pointerId);
+      }
+      return;
+    }
     const hit = hitTest(drawing.parts, point.x, point.y);
     select(hit?.id ?? null);
     if (hit === undefined) {
@@ -276,12 +358,29 @@ export function createPreview(context: PreviewContext): PreviewHandle {
       return;
     }
     const point = pointOf(event);
-    const dx = pixelsToUnits(point.x - gesture.startX, canvas.height);
-    const dy = pixelsToUnits(point.y - gesture.startY, canvas.height);
     const part = findPart(current.model, gesture.id);
     if (part === undefined) {
       return;
     }
+    if (gesture.kind === "spacing") {
+      const dyUnits = pixelsToUnits(point.y - gesture.startY, canvas.height);
+      part.spacing = spacingAfterDrag(gesture.from, dyUnits, gesture.rows);
+      context.onEdited();
+      void refresh();
+      return;
+    }
+    if (gesture.kind === "entries") {
+      part.visibleEntries = entriesAfterDrag(
+        gesture.shown,
+        point.y - gesture.startY,
+        gesture.pitchPx,
+      );
+      context.onEdited();
+      void refresh();
+      return;
+    }
+    const dx = pixelsToUnits(point.x - gesture.startX, canvas.height);
+    const dy = pixelsToUnits(point.y - gesture.startY, canvas.height);
     if (gesture.kind === "move") {
       setOffset(part, [
         roundUnits(gesture.from[0] + dx),
@@ -304,6 +403,19 @@ export function createPreview(context: PreviewContext): PreviewHandle {
     }
     const part = findPart(current.model, ended.id);
     if (part === undefined) {
+      return;
+    }
+    if (ended.kind === "spacing" || ended.kind === "entries") {
+      const key = ended.kind === "spacing" ? "spacing" : "visibleEntries";
+      commitValue(
+        context.stack,
+        current.model,
+        ended.id,
+        key,
+        ended.from,
+        part[key],
+        context.onEdited,
+      );
       return;
     }
     if (ended.kind === "move") {
@@ -342,7 +454,10 @@ export function createPreview(context: PreviewContext): PreviewHandle {
     }
     const part = findPart(current.model, ended.id);
     if (ended.kind === "move") setOffset(part, ended.from);
-    else setSize(part, ended.from);
+    else if (ended.kind === "resize") setSize(part, ended.from);
+    else if (part !== undefined)
+      part[ended.kind === "spacing" ? "spacing" : "visibleEntries"] =
+        ended.from;
     context.onEdited();
     void refresh();
   }
@@ -412,6 +527,37 @@ export function createPreview(context: PreviewContext): PreviewHandle {
       placeOutline();
       context.onSelect(null);
       void refresh();
+    },
+    setElapsed(ms) {
+      replayToken += 1;
+      elapsed = ms;
+      void refresh();
+    },
+    replay(durationMs) {
+      replayToken += 1;
+      const mine = replayToken;
+      const clock = context.clock ?? {
+        now: () => performance.now(),
+        next: (callback) => requestAnimationFrame(callback),
+      };
+      const start = clock.now();
+      return new Promise<void>((resolve) => {
+        const step = (): void => {
+          if (mine !== replayToken) {
+            resolve();
+            return;
+          }
+          const passed = clock.now() - start;
+          if (passed >= durationMs) {
+            elapsed = ELAPSED_MS;
+            void refresh().then(resolve);
+            return;
+          }
+          elapsed = passed;
+          void refresh().then(() => clock.next(step));
+        };
+        step();
+      });
     },
     setState(next) {
       state = next;

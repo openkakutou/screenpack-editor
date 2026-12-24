@@ -228,13 +228,17 @@ export function fileControl(
     `${key}-choice`,
     label,
     value,
-    paths.map((path) => [path, path] as const),
+    paths.map((path) => [path, shortName(path, paths)] as const),
     onChoose,
   );
   select.removeAttribute("data-field");
   const add = document.createElement("wuik-file-button");
   add.setAttribute("accept", ACCEPT[kind]);
-  add.textContent = t("controls.addFile", "Add from your computer…");
+  add.textContent = t("controls.addFile", "Add…");
+  add.setAttribute(
+    "aria-label",
+    t("controls.addFileLong", "Add a file from your computer"),
+  );
   add.addEventListener("wuik-files-selected", (event) => {
     const file = (event as CustomEvent<{ files: File[] }>).detail.files[0];
     if (file !== undefined) {
@@ -243,6 +247,15 @@ export function fileControl(
   });
   wrap.append(select, add);
   return wrap;
+}
+
+/** A file's name without its folder, unless another file has the same name: the choice is narrow, the folder is the kind's own. */
+export function shortName(path: string, all: readonly string[]): string {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const same = all.filter(
+    (other) => other.slice(other.lastIndexOf("/") + 1) === name,
+  );
+  return same.length > 1 ? path : name;
 }
 
 export function fact(label: string, value: string): HTMLElement {
@@ -277,4 +290,50 @@ export function focusField(root: ParentNode, key: string): boolean {
     typeof (field as { focus?: unknown }).focus === "function" ? field : inner;
   (inner ?? target)?.focus();
   return true;
+}
+
+/** Two controls in one row (a position's two boxes, a size's): each takes half. */
+export function pair(first: HTMLElement, second: HTMLElement): HTMLElement {
+  const row = document.createElement("div");
+  row.className = "controls__pair";
+  row.append(first, second);
+  return row;
+}
+
+/** Puts the two controls of a list that carry these field keys in one row, where the first stood. */
+export function pairFields(
+  fields: HTMLElement[],
+  first: string,
+  second: string,
+): HTMLElement[] {
+  const a = fields.find((field) => field.dataset.field === first);
+  const b = fields.find((field) => field.dataset.field === second);
+  if (a === undefined || b === undefined) {
+    return fields;
+  }
+  const row = pair(a, b);
+  return fields.flatMap((field) => {
+    if (field === a) return [row];
+    if (field === b) return [];
+    return [field];
+  });
+}
+
+/** Prefixes the field keys of controls, for a form that holds the same fields twice (one team menu per side). */
+export function scopeFields(
+  elements: HTMLElement[],
+  prefix: string,
+): HTMLElement[] {
+  for (const element of elements) {
+    const named = [
+      element,
+      ...element.querySelectorAll<HTMLElement>("[data-field]"),
+    ];
+    for (const node of named) {
+      if (node.dataset.field !== undefined) {
+        node.dataset.field = `${prefix}${node.dataset.field}`;
+      }
+    }
+  }
+  return elements;
 }

@@ -57,12 +57,12 @@ async function open(
 }
 
 describe("the workspace", () => {
-  it("lists the twelve screens, each marked own, and the parts of the first one", async () => {
+  it("lists the twelve screens, none tagged since all are the screenpack's own, and the parts of the first one", async () => {
     const { root } = await open();
 
     const screens = [...root.querySelectorAll<HTMLElement>("[data-screen]")];
     expect(screens).toHaveLength(12);
-    expect(root.querySelectorAll('[data-source="own"]')).toHaveLength(12);
+    expect(root.querySelectorAll("[data-source]")).toHaveLength(0);
     expect(root.querySelector('[data-part="title/menu"]')?.textContent).toBe(
       "Menu",
     );
@@ -218,7 +218,7 @@ describe("the workspace", () => {
         root
           .querySelector('[data-screen="victory"] [data-source]')
           ?.getAttribute("data-source"),
-      ).toBe("own"),
+      ).toBeUndefined(),
     );
     expect(root.querySelector('[data-action="make-mine"]')).toBeNull();
     expect(root.querySelector(".workspace__notice")?.textContent).toContain(
@@ -256,5 +256,27 @@ describe("the workspace", () => {
           ?.hasAttribute("selected"),
       ).toBe(true),
     );
+  });
+
+  it("keeps the focus on the row of the list that has it when the list is drawn again, so the keyboard does not start over", async () => {
+    const { root } = await open();
+    const rowButton = (screen: string) =>
+      root
+        .querySelector(`[data-screen="${screen}"]`)
+        ?.shadowRoot?.querySelector("button") as HTMLButtonElement;
+    rowButton("options").focus();
+    rowButton("options").click();
+
+    await vi.waitFor(() =>
+      expect(
+        root.querySelector('[data-screen="options"]')?.hasAttribute("selected"),
+      ).toBe(true),
+    );
+    await vi.waitFor(() =>
+      expect(root.querySelector('[data-part^="options/"]')).not.toBeNull(),
+    );
+
+    const row = root.querySelector('[data-screen="options"]') as HTMLElement;
+    expect(row.shadowRoot?.activeElement).toBe(rowButton("options"));
   });
 });

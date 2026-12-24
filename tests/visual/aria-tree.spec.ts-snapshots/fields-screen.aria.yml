@@ -20,6 +20,15 @@
     - option "Scale"
   - text: Time (ms)
   - spinbutton "Time (ms)": /\d+/
+  - text: Delay (ms)
+  - spinbutton "Delay (ms)": "0"
+  - text: Easing
+  - combobox "Easing":
+    - option "Ease out (default)" [selected]
+    - option "Linear"
+    - option "Ease in"
+    - option "Ease out"
+    - option "Ease in and out"
   - text: "Leaves: effect"
   - 'combobox "Leaves: effect"':
     - option "None"
@@ -28,3 +37,12 @@
     - option "Scale"
   - text: Time (ms)
   - spinbutton "Time (ms)": /\d+/
+  - text: Delay (ms)
+  - spinbutton "Delay (ms)": "0"
+  - text: Easing
+  - combobox "Easing":
+    - option "Ease out (default)" [selected]
+    - option "Linear"
+    - option "Ease in"
+    - option "Ease out"
+    - option "Ease in and out"

@@ -19,7 +19,8 @@
     "languageLabel": "Langue"
   },
   "controls": {
-    "addFile": "Ajouter depuis votre ordinateur…",
+    "addFile": "Ajouter…",
+    "addFileLong": "Ajouter un fichier depuis votre ordinateur",
     "colourOpacity": "Opacité de la couleur"
   },
   "directions": {
@@ -27,7 +28,12 @@
     "vertical": "Verticale"
   },
   "effects": {
+    "easeIn": "Accélère",
+    "easeInOut": "Accélère puis ralentit",
+    "easeOut": "Ralentit",
+    "easingDefault": "Ralentit (par défaut)",
     "fade": "Fondu",
+    "linear": "Linéaire",
     "none": "Aucun",
     "scale": "Échelle",
     "slide": "Glissement"
@@ -41,7 +47,13 @@
     "anchor": "Accroché à",
     "animation": "Animation",
     "borrowedScreen": "Cet écran vient du screenpack par défaut : il ne peut pas encore être modifié ici.",
+    "cellHeight": "Hauteur d'une case",
+    "cellWidth": "Largeur d'une case",
     "colour": "Couleur",
+    "columns": "Colonnes",
+    "count": "Nombre de combattants",
+    "countGapX": "Écart des icônes, en largeur",
+    "countGapY": "Écart des icônes, en hauteur",
     "demoEnabled": "Démo à l'inactivité",
     "demoFight": "Durée d'un combat de démo (ms)",
     "demoIdle": "Inactivité avant la démo (ms)",
@@ -50,11 +62,15 @@
     "disabledStyle": "Style d'une entrée désactivée",
     "entryStyle": "Style d'une entrée",
     "flaggedStyle": "Style d'une entrée signalée",
-    "followsOther": "Suit l'autre côté",
+    "followsOther": "Automatique",
     "frame": "Image",
+    "gapX": "Espace entre les cases, en largeur",
+    "gapY": "Espace entre les cases, en hauteur",
     "height": "Hauteur",
     "hidden": "Entrées cachées",
     "image": "Image",
+    "newSheet": "Nouvelle planche de sprites depuis une image…",
+    "newSheetName": "Nom d'une nouvelle planche de sprites",
     "none": "Choisissez une partie sur l'image ou dans la liste pour voir ses champs.",
     "notInFile": "Cette partie n'est pas dans les fichiers du screenpack : le jeu la prend dans le screenpack par défaut. La copier dans le screenpack viendra dans une prochaine version.",
     "nothing": "Aucun",
@@ -64,14 +80,21 @@
     "order": "Entrées placées en premier, dans l’ordre",
     "pivot": "Tenu par",
     "pivotSame": "Comme là où elle est accrochée",
+    "rows": "Lignes",
     "screenHeading": "Cet écran",
     "sheet": "Planche de sprites",
+    "sortBy": "Trier la liste par",
+    "sortDescending": "Du plus grand au plus petit",
     "spacing": "Espace entre les entrées",
     "style": "Style de texte",
     "text": "Texte",
+    "transitionDelay": "Délai (ms)",
+    "transitionEasing": "Courbe",
+    "transitionFrom": "Vient de",
     "transitionIn": "Apparition : effet",
     "transitionMs": "Durée (ms)",
     "transitionOut": "Départ : effet",
+    "transitionScale": "Démarre à (part de sa taille)",
     "valueStyle": "Style d'une valeur",
     "visibleEntries": "Entrées visibles à la fois",
     "width": "Largeur"
@@ -141,11 +164,10 @@
     "characterSelect": "Choix du personnage",
     "continue": "Continuer",
     "error": "Écran d'erreur",
-    "fromDefault": "Défaut",
+    "fromDefault": "Par défaut",
     "matchSetup": "Réglages du match",
     "moveList": "Liste des coups",
     "options": "Options",
-    "own": "Propre",
     "pause": "Menu pause",
     "results": "Résultats",
     "stageSelect": "Choix du décor",
@@ -171,6 +193,7 @@
     "openHeading": "Ouvrir un autre screenpack",
     "picture": "Image",
     "pictureLabel": "Image de l'écran : Tab choisit une partie, les flèches la déplacent",
+    "replay": "Rejouer les transitions",
     "screens": "Écrans",
     "selection": "{{part}} : {{x}} vers la droite, {{y}} vers le bas",
     "shortcuts": "Raccourcis",
@@ -186,6 +209,7 @@
     "tabFields": "Champs",
     "tabSounds": "Sons",
     "tabStyles": "Styles de texte",
+    "time": "Temps depuis l'apparition de l'écran (ms)",
     "unsaved": "Changements non enregistrés"
   },
   "shortcuts": {
@@ -194,6 +218,17 @@
     "sectionLabel": "Raccourcis clavier",
     "shiftArrows": "Maj + flèches : la déplacer de dix unités",
     "tab": "Tab, Maj + Tab : choisir la partie suivante ou précédente de l'image"
+  },
+  "sides": {
+    "bottom": "Le bas",
+    "left": "La gauche",
+    "right": "La droite",
+    "top": "Le haut"
+  },
+  "sort": {
+    "author": "Auteur",
+    "displayName": "Nom",
+    "folder": "Dossier"
   },
   "sounds": {
     "heading": "Sons des menus",
@@ -213,6 +248,7 @@
   },
   "styles": {
     "add": "Ajouter un style",
+    "addFont": "Ajouter un fichier de police depuis votre ordinateur",
     "align": "Alignement",
     "align.center": "Centré",
     "align.left": "Gauche",

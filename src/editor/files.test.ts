@@ -7,7 +7,13 @@ import {
   setScreenpackDocument,
 } from "../document/screenpack-document-store.ts";
 import { getAt } from "../model/edit-path.ts";
-import { addFile, addFileAndSet, filesOfKind, uniquePath } from "./files.ts";
+import {
+  addFile,
+  addFileAndSet,
+  addFileAndSetMany,
+  filesOfKind,
+  uniquePath,
+} from "./files.ts";
 
 beforeEach(() => {
   resetScreenpackDocumentForTests();
@@ -98,5 +104,34 @@ describe("addFileAndSet", () => {
     expect(stack.canUndo).toBe(false);
     stack.redo();
     expect(doc.added.has("images/new.png")).toBe(true);
+  });
+});
+
+describe("addFileAndSetMany", () => {
+  it("adds a file and sets several fields as one step, and undo restores each, removing the ones that were not there", () => {
+    const stack = new CommandStack();
+    const doc = getScreenpackDocument();
+    if (doc === null) throw new Error("no document");
+    doc.model.fonts = { body: "fonts/f.ttf" };
+
+    addFileAndSetMany(
+      stack,
+      doc.model,
+      "fonts/New.ttf",
+      new Uint8Array([5]),
+      [
+        [["fonts", "new"], "fonts/New.ttf"],
+        [["textStyles", "big", "font"], "new"],
+      ],
+      () => undefined,
+    );
+
+    expect(doc.model.fonts.new).toBe("fonts/New.ttf");
+    expect(getAt(doc.model, ["textStyles", "big", "font"])).toBe("new");
+    stack.undo();
+    expect(doc.model.fonts).toEqual({ body: "fonts/f.ttf" });
+    expect(getAt(doc.model, ["textStyles", "big", "font"])).toBeUndefined();
+    expect(doc.files["fonts/New.ttf"]).toBeUndefined();
+    expect(stack.canUndo).toBe(false);
   });
 });

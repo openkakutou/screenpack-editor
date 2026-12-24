@@ -8,7 +8,7 @@ import { type FormContext, addAndPoint, setValue } from "./form-context.ts";
 
 export interface SoundsPanelOptions extends FormContext {
   /** Plays a sound file's bytes; the page's own by default, injectable for testing. */
-  play?: (bytes: Uint8Array) => void;
+  play?: (bytes: Uint8Array) => Promise<PlayReport | undefined> | undefined;
 }
 
 const SOUND_NAMES: Record<string, string> = {
@@ -18,21 +18,47 @@ const SOUND_NAMES: Record<string, string> = {
   error: "Error",
 };
 
-let current: HTMLAudioElement | undefined;
-
-/** Plays a sound from its bytes, stopping the one that was playing. */
-export function playInPage(bytes: Uint8Array): void {
-  current?.pause();
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart]));
-  const audio = new Audio(url);
-  audio.addEventListener("ended", () => URL.revokeObjectURL(url), {
-    once: true,
-  });
-  current = audio;
-  void audio.play().catch(() => undefined);
+export interface PlayReport {
+  /** The length of the decoded sound, in seconds. */
+  duration: number;
+  /** The audio context's own clock when the sound ended: it only moves if the sound really played. */
+  contextTime: number;
 }
 
-function playButton(label: string, play: () => void): HTMLElement {
+let audioContext: AudioContext | undefined;
+let playing: AudioBufferSourceNode | undefined;
+
+/** Plays a sound from its bytes through the page's audio context, stopping the one that was playing; resolves when it ends. */
+export async function playInPage(bytes: Uint8Array): Promise<PlayReport> {
+  audioContext ??= new AudioContext();
+  const context = audioContext;
+  playing?.stop();
+  if (context.state === "suspended") {
+    await context.resume();
+  }
+  const buffer = await context.decodeAudioData(bytes.slice().buffer);
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(context.destination);
+  playing = source;
+  return new Promise((resolve) => {
+    source.addEventListener(
+      "ended",
+      () =>
+        resolve({
+          duration: buffer.duration,
+          contextTime: context.currentTime,
+        }),
+      { once: true },
+    );
+    source.start();
+  });
+}
+
+function playButton(
+  label: string,
+  play: () => Promise<PlayReport | undefined> | undefined,
+): HTMLElement {
   const button = document.createElement("wuik-button");
   button.setAttribute("variant", "ghost");
   button.dataset.action = "play-sound";
@@ -41,7 +67,21 @@ function playButton(label: string, play: () => void): HTMLElement {
     "aria-label",
     t("sounds.playNamed", "Play: {{name}}", { name: label }),
   );
-  button.addEventListener("click", play);
+  // The button says what happened, for anyone who looks: playing, then ended with the length of the sound and the audio clock.
+  button.addEventListener("click", () => {
+    button.dataset.state = "playing";
+    void Promise.resolve(play())
+      .then((report) => {
+        button.dataset.state = "ended";
+        if (report !== undefined && report !== null) {
+          button.dataset.duration = report.duration.toFixed(3);
+          button.dataset.contextTime = report.contextTime.toFixed(3);
+        }
+      })
+      .catch(() => {
+        button.dataset.state = "error";
+      });
+  });
   return button;
 }
 
@@ -68,7 +108,9 @@ function row(
     ),
     playButton(label, () => {
       const bytes = options.files()[file];
-      if (bytes !== undefined) (options.play ?? playInPage)(bytes);
+      return bytes === undefined
+        ? undefined
+        : (options.play ?? playInPage)(bytes);
     }),
   );
   return wrap;

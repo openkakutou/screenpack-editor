@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
 	"image/png"
 	"os"
 	"sort"
@@ -93,8 +95,8 @@ func read(path string) image.Image {
 }
 
 // compareInk prints the boxes of the ink of the game's capture and of the drawing, and how far apart they are.
-func compareInk(name, game, mine string, threshold float64) {
-	a, b := segments(read(game), threshold), segments(read(mine), threshold)
+func compareInk(name, game, mine string, threshold float64, ignore []seg) {
+	a, b := segments(masked(read(game), ignore), threshold), segments(masked(read(mine), ignore), threshold)
 	fmt.Printf("%s: game %d ink boxes, editor %d\n", name, len(a), len(b))
 	n := min(len(a), len(b))
 	worst := 0
@@ -115,4 +117,17 @@ func compareInk(name, game, mine string, threshold float64) {
 		fmt.Printf("  editor only %v\n", b[i])
 	}
 	fmt.Printf("  worst delta %d px\n", worst)
+}
+
+// masked paints the areas the comparison ignores black, so that what is in them (a portrait) cannot join the boxes of the text around it.
+func masked(img image.Image, ignore []seg) image.Image {
+	if len(ignore) == 0 {
+		return img
+	}
+	out := image.NewRGBA(img.Bounds())
+	draw.Draw(out, out.Bounds(), img, img.Bounds().Min, draw.Src)
+	for _, area := range ignore {
+		draw.Draw(out, image.Rect(area.x0, area.y0, area.x1, area.y1), image.NewUniform(color.Black), image.Point{}, draw.Src)
+	}
+	return out
 }

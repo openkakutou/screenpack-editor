@@ -75,6 +75,9 @@ export interface WorkspaceHandle {
   dispose(): void;
 }
 
+/** How long the replay of a screen's transitions lasts, and the end of the time slider: past it, every transition is over. */
+const REPLAY_MS = 2000;
+
 let currentDispose: (() => void) | undefined;
 
 /** A pane's title: one line of text, no box. */
@@ -82,6 +85,12 @@ function heading(): HTMLElement {
   const title = document.createElement("h2");
   title.className = "workspace__title";
   return title;
+}
+
+/** Puts the focus on a list row's own button: the row is a host, which has no focus of its own. */
+function focusRow(row: HTMLElement | null): void {
+  const button = row?.shadowRoot?.querySelector("button") ?? row;
+  button?.focus();
 }
 
 function textButton(
@@ -220,7 +229,32 @@ export function renderWorkspaceShell(
   const stateSelect = document.createElement("wuik-select");
   stateSelect.className = "workspace__control";
   controls.append(aspectSelect, stateSelect);
-  previewPane.append(previewHeader, controls, stage, stageStatus, stageNotes);
+  // Under the picture: the time the screen is shown at (a transition seen part-way) and a replay of them.
+  const timeline = document.createElement("div");
+  timeline.className = "workspace__timeline";
+  const replayButton = textButton(
+    "secondary",
+    "replay",
+    t("shell.replay", "Replay the transitions"),
+  );
+  const timeSlider = document.createElement("wuik-slider") as HTMLElement & {
+    value: number;
+  };
+  timeSlider.className = "workspace__time";
+  timeSlider.dataset.field = "time";
+  timeSlider.setAttribute("min", "0");
+  timeSlider.setAttribute("max", String(REPLAY_MS));
+  timeSlider.setAttribute("step", "10");
+  timeSlider.setAttribute("value", String(REPLAY_MS));
+  timeline.append(replayButton, timeSlider);
+  previewPane.append(
+    previewHeader,
+    controls,
+    stage,
+    timeline,
+    stageStatus,
+    stageNotes,
+  );
 
   const fieldsPane = document.createElement("div");
   fieldsPane.className = "workspace__fields workspace__pane";
@@ -410,6 +444,14 @@ export function renderWorkspaceShell(
 
   // The screens, each followed, for the one shown, by its parts: a part belongs to its screen.
   function showScreens(): void {
+    // The list is drawn again after every choice and every picture: the row that has the focus keeps it.
+    const focused = screensList.contains(document.activeElement)
+      ? (document.activeElement?.closest("wuik-list-row") as HTMLElement | null)
+      : null;
+    const keep =
+      focused === null
+        ? null
+        : { screen: focused.dataset.screen, part: focused.dataset.part };
     screensList.replaceChildren();
     const doc = getScreenpackDocument();
     for (const name of SCREEN_NAMES) {
@@ -420,14 +462,14 @@ export function renderWorkspaceShell(
       const label = document.createElement("span");
       label.textContent = screenTitle(name);
       row.appendChild(label);
-      const own = !(doc?.fromDefault.includes(name) ?? false);
-      const tag = document.createElement("wuik-tag");
-      tag.slot = "end";
-      tag.dataset.source = own ? "own" : "default";
-      tag.textContent = own
-        ? t("screens.own", "Own")
-        : t("screens.fromDefault", "Default");
-      row.appendChild(tag);
+      // Only a screen taken from the default screenpack carries a tag: "own" is what most are.
+      if (doc?.fromDefault.includes(name) ?? false) {
+        const tag = document.createElement("wuik-tag");
+        tag.slot = "end";
+        tag.dataset.source = "default";
+        tag.textContent = t("screens.fromDefault", "Default");
+        row.appendChild(tag);
+      }
       row.addEventListener("click", () => chooseScreen(name));
       screensList.appendChild(row);
       if (name === screen) {
@@ -435,6 +477,15 @@ export function renderWorkspaceShell(
           screensList.appendChild(partRow(part));
         }
       }
+    }
+    if (keep !== null) {
+      const selector =
+        keep.part !== undefined
+          ? `[data-part="${keep.part}"]`
+          : `[data-screen="${keep.screen}"]`;
+      focusRow(
+        screensList.querySelector<HTMLElement>(`wuik-list-row${selector}`),
+      );
     }
   }
 
@@ -592,6 +643,17 @@ export function renderWorkspaceShell(
     return {};
   }
 
+  replayButton.addEventListener("click", () => {
+    timeSlider.value = 0;
+    void preview.replay(REPLAY_MS).then(() => {
+      timeSlider.value = REPLAY_MS;
+    });
+  });
+  timeSlider.addEventListener("wuik-input", (event) => {
+    const ms = Number((event as CustomEvent<{ value: unknown }>).detail.value);
+    preview.setElapsed(ms >= REPLAY_MS ? 5000 : ms);
+  });
+
   aspectSelect.addEventListener("wuik-change", (event) => {
     const value = (event as CustomEvent<{ value: string }>).detail.value;
     preview.setAspect(value === "4:3" ? 4 / 3 : 16 / 9);
@@ -685,6 +747,11 @@ export function renderWorkspaceShell(
     showFileState();
     showStageNotes();
     describeSelection();
+    replayButton.textContent = t("shell.replay", "Replay the transitions");
+    timeSlider.setAttribute(
+      "label",
+      t("shell.time", "Time since the screen appeared (ms)"),
+    );
     aspectSelect.setAttribute(
       "label",
       t("shell.aspect", "Shape of the picture"),

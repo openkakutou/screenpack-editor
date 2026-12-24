@@ -7,59 +7,59 @@
   - heading "Menu sounds" [level=3]
   - text: Cursor moves
   - combobox "Cursor moves":
-    - option "sounds/cancel.ogg"
-    - option "sounds/confirm.ogg"
-    - option "sounds/error.ogg"
-    - option "sounds/gameover.ogg"
-    - option "sounds/move.ogg" [selected]
-    - option "sounds/theme.ogg"
-    - option "sounds/tick.ogg"
-  - button "Add from your computer…"
+    - option "cancel.ogg"
+    - option "confirm.ogg"
+    - option "error.ogg"
+    - option "gameover.ogg"
+    - option "move.ogg" [selected]
+    - option "theme.ogg"
+    - option "tick.ogg"
+  - button "Add…"
   - 'button "Play: Cursor moves"'
   - text: Choice confirmed
   - combobox "Choice confirmed":
-    - option "sounds/cancel.ogg"
-    - option "sounds/confirm.ogg" [selected]
-    - option "sounds/error.ogg"
-    - option "sounds/gameover.ogg"
-    - option "sounds/move.ogg"
-    - option "sounds/theme.ogg"
-    - option "sounds/tick.ogg"
-  - button "Add from your computer…"
+    - option "cancel.ogg"
+    - option "confirm.ogg" [selected]
+    - option "error.ogg"
+    - option "gameover.ogg"
+    - option "move.ogg"
+    - option "theme.ogg"
+    - option "tick.ogg"
+  - button "Add…"
   - 'button "Play: Choice confirmed"'
   - text: Choice cancelled
   - combobox "Choice cancelled":
-    - option "sounds/cancel.ogg" [selected]
-    - option "sounds/confirm.ogg"
-    - option "sounds/error.ogg"
-    - option "sounds/gameover.ogg"
-    - option "sounds/move.ogg"
-    - option "sounds/theme.ogg"
-    - option "sounds/tick.ogg"
-  - button "Add from your computer…"
+    - option "cancel.ogg" [selected]
+    - option "confirm.ogg"
+    - option "error.ogg"
+    - option "gameover.ogg"
+    - option "move.ogg"
+    - option "theme.ogg"
+    - option "tick.ogg"
+  - button "Add…"
   - 'button "Play: Choice cancelled"'
   - text: Error
   - combobox "Error":
-    - option "sounds/cancel.ogg"
-    - option "sounds/confirm.ogg"
-    - option "sounds/error.ogg" [selected]
-    - option "sounds/gameover.ogg"
-    - option "sounds/move.ogg"
-    - option "sounds/theme.ogg"
-    - option "sounds/tick.ogg"
-  - button "Add from your computer…"
+    - option "cancel.ogg"
+    - option "confirm.ogg"
+    - option "error.ogg" [selected]
+    - option "gameover.ogg"
+    - option "move.ogg"
+    - option "theme.ogg"
+    - option "tick.ogg"
+  - button "Add…"
   - 'button "Play: Error"'
   - heading "Menu music" [level=3]
   - text: Music file
   - combobox "Music file":
-    - option "sounds/cancel.ogg"
-    - option "sounds/confirm.ogg"
-    - option "sounds/error.ogg"
-    - option "sounds/gameover.ogg"
-    - option "sounds/move.ogg"
-    - option "sounds/theme.ogg" [selected]
-    - option "sounds/tick.ogg"
-  - button "Add from your computer…"
+    - option "cancel.ogg"
+    - option "confirm.ogg"
+    - option "error.ogg"
+    - option "gameover.ogg"
+    - option "move.ogg"
+    - option "theme.ogg" [selected]
+    - option "tick.ogg"
+  - button "Add…"
   - 'button "Play: Music file"'
   - text: Volume (0 to 1)
   - spinbutton "Volume (0 to 1)": "0.6"
