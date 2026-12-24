@@ -175,6 +175,43 @@ function styleForm(options: StylesPanelOptions, ref: StyleRef): HTMLElement[] {
       ),
     );
   }
+  const fit = asObject<{ width?: number; minSize?: number }>(style.fit);
+  fields.push(
+    switchControl(
+      "fit",
+      t("styles.fit", "Fit to a width"),
+      fit !== undefined,
+      (on) =>
+        set(
+          "fit",
+          on
+            ? {
+                width: 40,
+                minSize: Math.max(
+                  1,
+                  Math.round(Number(style.size ?? 3) * 0.7 * 10) / 10,
+                ),
+              }
+            : undefined,
+        ),
+    ),
+  );
+  if (fit !== undefined) {
+    fields.push(
+      numberControl(
+        "fit.width",
+        t("styles.fitWidth", "Width (units)"),
+        Number(fit.width ?? 0),
+        (value) => set("fit", { ...fit, width: value ?? 0 }),
+      ),
+      numberControl(
+        "fit.minSize",
+        t("styles.fitMinSize", "Smallest size (units)"),
+        Number(fit.minSize ?? 0),
+        (value) => set("fit", { ...fit, minSize: value ?? 0 }),
+      ),
+    );
+  }
   fields.push(
     switchControl(
       "shadow",

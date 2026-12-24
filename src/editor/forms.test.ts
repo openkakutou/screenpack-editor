@@ -155,6 +155,31 @@ describe("the fields of a part", () => {
     expect(await save()).toEqual({ "screens/title.json": 1 });
   });
 
+  it("chooses which side an element is shown for, and the every-case choice clears it", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "results/background/5",
+      screen: "results",
+      editable: true,
+    });
+    const field = root.querySelector('[data-field="side"]') as HTMLElement & {
+      value: string;
+    };
+    expect(field.value).toBe("p1");
+
+    change(root, "side", { value: "p2" });
+
+    expect(
+      getAt(model, ["screens", "results", "background", "5", "side"]),
+    ).toBe("p2");
+    expect(await save()).toEqual({ "screens/results.json": 1 });
+    change(root, "side", { value: "" });
+    expect(
+      getAt(model, ["screens", "results", "background", "5", "side"]),
+    ).toBeUndefined();
+  });
+
   it("changes a menu's spacing and the entries shown, and its order and hidden lists", async () => {
     const root = document.createElement("div");
     renderFieldsPanel(root, {
@@ -300,6 +325,33 @@ describe("the text styles", () => {
       getAt(model, ["textStyles", id, "outline"]) !== undefined &&
         getAt(model, ["textStyles", id, "outline"]) !== null,
     ).toBe(!had);
+  });
+
+  it("turns the fit to a width on and off, with a width and a floor size once on", async () => {
+    const { root, view } = panel();
+    const id = (view.chosen ?? "").slice("root:".length);
+    const size = Number(getAt(model, ["textStyles", id, "size"]));
+
+    change(root, "fit", { checked: true });
+    const fit = getAt(model, ["textStyles", id, "fit"]) as {
+      width: number;
+      minSize: number;
+    };
+    expect(fit.width).toBeGreaterThan(0);
+    expect(fit.minSize).toBeGreaterThan(0);
+    expect(fit.minSize).toBeLessThanOrEqual(size);
+    // the panel is drawn again when the model changes: the fields of a fit are there then
+    const again = panel().root;
+    change(again, "fit.width", { value: 44 });
+    change(panel().root, "fit.minSize", { value: 2.5 });
+
+    expect(getAt(model, ["textStyles", id, "fit"])).toEqual({
+      width: 44,
+      minSize: 2.5,
+    });
+    expect(Object.keys(await save())).toEqual(["screenpack.json"]);
+    change(panel().root, "fit", { checked: false });
+    expect(getAt(model, ["textStyles", id, "fit"])).toBeUndefined();
   });
 
   it("adds a style of its own name, which is then the one chosen", () => {
@@ -699,14 +751,14 @@ describe("the elements a part holds, and the team menu's texts", () => {
     });
 
     change(root, "p2.opacity", { value: 0.4 });
-    change(root, "both.color", { value: "#ff0000" }, "wuik-color-picker"); // the cursor keeps its own opacity
+    change(root, "both.opacity", { value: 0.6 });
 
     expect(
       getAt(model, ["screens", "characterSelect", "cursor", "p2", "opacity"]),
     ).toBe(0.4);
     expect(
-      getAt(model, ["screens", "characterSelect", "cursor", "both", "color"]),
-    ).toBe("#ff000040");
+      getAt(model, ["screens", "characterSelect", "cursor", "both", "opacity"]),
+    ).toBe(0.6);
   });
 
   it("edits where the team menu's title and its opponent title are, and their text style, side by side", () => {

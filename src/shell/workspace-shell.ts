@@ -38,10 +38,7 @@ import { appShortcutManager } from "../shortcuts/app-shortcut-manager.ts";
 import { handleAppShortcutKeydown } from "../shortcuts/app-shortcuts.ts";
 import { bindShortcutLabel } from "../shortcuts/shortcut-label.ts";
 import { renderShortcutsPanelSection } from "../shortcuts/shortcuts-panel-section.ts";
-import type {
-  DrawState,
-  ScreenpackBridgeOptions,
-} from "../wasm/screenpack-bridge.ts";
+import type { ScreenpackBridgeOptions } from "../wasm/screenpack-bridge.ts";
 import {
   type DrawPart,
   type FileMap,
@@ -58,6 +55,7 @@ import { APP_TITLE } from "./launch-screen.ts";
 import { partLabel, screenTitle } from "./part-labels.ts";
 import { locateProblem } from "./problem-target.ts";
 import { type ProblemActions, renderProblems } from "./problems-list.ts";
+import { stateChoices, stateLabel, stateOf } from "./screen-state.ts";
 import { createThemeSwitch } from "./theme.ts";
 
 export interface WorkspaceShellOptions {
@@ -613,18 +611,7 @@ export function renderWorkspaceShell(
   function showStateControl(): void {
     stateSelect.replaceChildren();
     stateValue = "";
-    const choices: [string, string][] =
-      screen === "title"
-        ? [
-            ["menu", t("shell.state.menu", "Menu")],
-            ["pressStart", t("shell.state.pressStart", "Press start")],
-          ]
-        : screen === "characterSelect"
-          ? [
-              ["2", t("shell.state.twoPlayers", "Two players")],
-              ["1", t("shell.state.onePlayer", "One player")],
-            ]
-          : [];
+    const choices = stateChoices(screen);
     stateSelect.hidden = choices.length === 0;
     for (const [value, text] of choices) {
       const option = document.createElement("option");
@@ -632,23 +619,12 @@ export function renderWorkspaceShell(
       option.textContent = text;
       stateSelect.appendChild(option);
     }
-    stateSelect.setAttribute(
-      "label",
-      screen === "title"
-        ? t("shell.state.title", "Phase")
-        : t("shell.state.select", "Players"),
-    );
+    stateSelect.setAttribute("label", stateLabel(screen));
     if (choices.length > 0) {
       stateValue = choices[0][0];
       (stateSelect as unknown as { value: string }).value = stateValue;
     }
     preview.setState({});
-  }
-
-  function stateOf(value: string): DrawState {
-    if (value === "pressStart") return { pressStart: true };
-    if (value === "1") return { players: 1 };
-    return {};
   }
 
   replayButton.addEventListener("click", () => {
@@ -668,7 +644,7 @@ export function renderWorkspaceShell(
   });
   stateSelect.addEventListener("wuik-change", (event) => {
     stateValue = (event as CustomEvent<{ value: string }>).detail.value;
-    preview.setState(stateOf(stateValue));
+    preview.setState(stateOf(screen, stateValue));
   });
 
   function showStageNotes(): void {

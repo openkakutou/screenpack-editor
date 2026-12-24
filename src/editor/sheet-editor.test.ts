@@ -77,7 +77,7 @@ describe("the sprite sheet editor", () => {
     change(root, "frame.on.name", { value: "lit" });
 
     expect(getAt(model, ["sheets", SHEET, "frames", "lit"])).toEqual([
-      0, 0, 72, 72,
+      0, 0, 96, 96,
     ]);
     expect(getAt(model, ["sheets", SHEET, "frames", "on"])).toBeUndefined();
     expect(
@@ -94,7 +94,7 @@ describe("the sprite sheet editor", () => {
     expect(redraw).toHaveBeenCalled();
     stack.undo();
     expect(getAt(model, ["sheets", SHEET, "frames", "on"])).toEqual([
-      0, 0, 72, 72,
+      0, 0, 96, 96,
     ]);
     expect(
       getAt(model, [
@@ -131,7 +131,7 @@ describe("the sprite sheet editor", () => {
     click(root, "cut-frame");
 
     expect(getAt(model, ["sheets", SHEET, "frames", "on"])).toEqual([
-      4, 2, 72, 72,
+      4, 2, 96, 96,
     ]);
     expect(getAt(model, ["sheets", SHEET, "frames", "blink"])).toEqual([
       64, 0, 16, 8,

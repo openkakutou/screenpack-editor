@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- An element's "Shown for" field (every case, or only when player 1 or player 2 won or continues), and a text style's "Fit to a width" switch with its width and smallest size: the two new optional fields of the screenpack format. The results, victory and continue screens can be shown as each side winning.
 - The sprite sheet editor (a folded section of any part that shows a sheet): frames cut from the picture by a rectangle, moved, renamed (where they are used too: the sheet's animations and every element that shows them), taken away when nothing shows them, or made from a picture of the computer, which the browser's canvas draws under the sheet's own picture; animations made of frames with a time, whether they loop, their frames and time changed, taken away when nothing shows them. Each is one undo step; a name that cannot be used is said beside the form.
 - A menu laid out in a row is dragged along the row from the same two handles.
 - The team menu's title and opponent title (their place and text style), and the elements a part holds: the grid's cell, empty cell and random cell, the cursors of the select (a player's, the other's, both), a scrollbar's track and thumb, a count's icons, each folded under its name with its look, sprite sheet and transition.
@@ -16,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `@openkakutou/web-ui-kit` 0.29.1.
+- `@openkakutou/web-ui-kit` 0.29.2.
 - The picture of each of the twelve screens and the workspace's baselines are those of the default screenpack's new look (slanted red and blue sides, see screenpack's changelog).
 - `@openkakutou/web-ui-kit` 0.29.0: a position, a size, a grid, a gap and a shadow's offset are the kit's `wuik-field-pair` (one name, two boxes); a colour's and an opacity's names are the kit's `show-label`; the language switcher is named by the kit.
 - A part's fields are in folded sections (look, sprite sheet, sprite sheet editor, transition, menu, grid, the elements it holds), none open; where the part is (its anchor, pivot, position and size) is under the picture, next to the part it moves, in the room the picture left.

@@ -202,10 +202,12 @@ export async function defaultScreenpackFiles(
   return { ok: true, files: raw.files };
 }
 
-/** The state a screen is shown in: the title's prompt or menu, how many players pick on the select. */
+/** The state a screen is shown in: the title's prompt or menu, how many players pick on the select, the side that won. */
 export interface DrawState {
   pressStart?: boolean;
   players?: 1 | 2;
+  /** The side that won (results, victory) or that continues (continue). */
+  side?: 1 | 2;
 }
 
 export type Drawn = { ok: true; drawing: Drawing } | Failure;

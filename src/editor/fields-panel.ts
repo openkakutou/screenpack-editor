@@ -403,6 +403,21 @@ function contentFields(
       ),
     );
   }
+  if (part.type !== undefined) {
+    fields.push(
+      selectControl(
+        "side",
+        t("fields.shownFor", "Shown for"),
+        typeof part.side === "string" ? part.side : "",
+        [
+          ["", t("fields.shownForAny", "Every case")],
+          ["p1", t("fields.shownForP1", "When player 1 won or continues")],
+          ["p2", t("fields.shownForP2", "When player 2 won or continues")],
+        ],
+        (value) => edit("side", value === "" ? undefined : value),
+      ),
+    );
+  }
   return { look: fields, sprite, transition };
 }
 
