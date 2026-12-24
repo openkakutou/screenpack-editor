@@ -112,6 +112,7 @@
     "victory": "Victory"
   },
   "shell": {
+    "aspect": "Shape of the picture",
     "borrowed": "This screen comes from the default screenpack: you see it as the game draws it, but it cannot be changed here yet.",
     "discard": {
       "discard": "Discard and open",
@@ -121,16 +122,22 @@
     },
     "drawFailed": "The picture could not be drawn: {{error}}",
     "fields": "Fields",
-    "noParts": "Nothing on this screen yet.",
     "openAnother": "Open another screenpack…",
     "openHeading": "Open another screenpack",
-    "parts": "Parts of this screen",
     "picture": "Picture",
     "pictureLabel": "Picture of the screen: Tab chooses a part, the arrow keys move it",
     "screens": "Screens",
     "selection": "{{part}}: {{x}} across, {{y}} down",
     "shortcuts": "Shortcuts",
     "shortcutsHeading": "Keyboard shortcuts",
+    "state": {
+      "title": "Phase",
+      "select": "Players",
+      "menu": "Menu",
+      "pressStart": "Press start",
+      "onePlayer": "One player",
+      "twoPlayers": "Two players"
+    },
     "unsaved": "Unsaved changes"
   },
   "shortcuts": {

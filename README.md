@@ -8,6 +8,7 @@ Available now (0.1.0): open, see, place, save.
 - Open a screenpack folder (picked or dropped), or start from the game's default screenpack. What is wrong with a folder is listed with file and line.
 - The twelve screens, each marked "Own" or "Default" (a screen the screenpack leaves to the default one).
 - A large picture of each screen, laid out by the library as the game lays it out (units, anchors, pivots, offsets, menus, transitions), with sample content: menus with entries, a roster, stand-ins for portraits.
+- The picture can be shown at 16:9 or 4:3, and in a state: the title's prompt or menu, the select with one player or two.
 - Choose a part by click, in the list, or with Tab; it is outlined. Move it by drag or arrow keys (1 unit, 10 with Shift): its anchor is kept, its offset is written. Resize it from the corner where it has a size. Its fields are beside, in words. One undo step per gesture.
 - Save writes only the files that changed, over the original bytes: comments, spacing, order and line endings stay. Written into the screenpack's folder where the browser allows it, downloaded otherwise.
 - English and French, light and dark theme, remappable Save/Undo/Redo shortcuts.
@@ -19,7 +20,7 @@ Requires Node.js `^20.19.0` or `>=22.12.0`.
 
 ```sh
 npm install
-npm run wasm:download -- v0.12.0   # the screenpack library's WebAssembly build, into public/wasm/screenpack/
+npm run wasm:download -- v0.13.0   # the screenpack library's WebAssembly build, into public/wasm/screenpack/
 npm run dev
 ```
 

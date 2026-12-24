@@ -20,7 +20,7 @@ import {
   sizeOf,
 } from "../model/parts.ts";
 import type { ScreenpackBridgeOptions } from "../wasm/screenpack-bridge.ts";
-import { drawScreen } from "../wasm/screenpack-bridge.ts";
+import { type DrawState, drawScreen } from "../wasm/screenpack-bridge.ts";
 import type {
   DrawPart,
   Drawing,
@@ -65,6 +65,10 @@ export interface PreviewContext {
 export interface PreviewHandle {
   element: HTMLElement;
   setScreen(screen: ScreenName): void;
+  /** The state the screen is shown in (title phase, players on the select). */
+  setState(state: DrawState): void;
+  /** The picture's proportion, width over height. */
+  setAspect(ratio: number): void;
   select(id: string | null): void;
   selected(): string | null;
   parts(): DrawPart[];
@@ -102,6 +106,7 @@ export function createPreview(context: PreviewContext): PreviewHandle {
   let screen: ScreenName = "title";
   let selected: string | null = null;
   let drawing: Drawing | null = null;
+  let state: DrawState = {};
   let gesture: Gesture | null = null;
   let token = 0;
   let pending: Promise<void> | null = null;
@@ -161,6 +166,7 @@ export function createPreview(context: PreviewContext): PreviewHandle {
       width,
       height,
       ELAPSED_MS,
+      state,
       context.bridgeOptions,
     );
     if (mine !== token) {
@@ -405,6 +411,14 @@ export function createPreview(context: PreviewContext): PreviewHandle {
       drawing = null;
       placeOutline();
       context.onSelect(null);
+      void refresh();
+    },
+    setState(next) {
+      state = next;
+      void refresh();
+    },
+    setAspect(ratio) {
+      frame.style.setProperty("--ratio", String(ratio));
       void refresh();
     },
     select,

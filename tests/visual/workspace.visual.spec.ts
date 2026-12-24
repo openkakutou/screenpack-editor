@@ -169,6 +169,74 @@ test.describe("screenpack editor screens", () => {
     );
   });
 
+  test("the title shows in its press-start phase at 4:3, as the game's capture does", async ({
+    page,
+  }) => {
+    await startFromDefault(page);
+    await page
+      .locator(".workspace__control")
+      .first()
+      .locator("select")
+      .selectOption("4:3");
+    await page
+      .locator(".workspace__control")
+      .nth(1)
+      .locator("select")
+      .selectOption("pressStart");
+    await waitForPicture(page);
+    await waitForVisualReady(page);
+
+    const box = await page.locator(".preview__frame").boundingBox();
+    expect(
+      Math.abs((box?.width ?? 0) / (box?.height ?? 1) - 4 / 3),
+    ).toBeLessThan(0.02);
+    await expect(
+      page.locator('wuik-list-row[data-part="title/pressStart"]'),
+    ).toBeVisible();
+    await expect(
+      page.locator('wuik-list-row[data-part="title/menu"]'),
+    ).toHaveCount(0);
+    await expect(page.locator(".preview__frame")).toHaveScreenshot(
+      "picture-title-press-start-4x3.png",
+    );
+  });
+
+  test("the parts are listed under their own screen", async ({ page }) => {
+    await startFromDefault(page);
+
+    const rows = await page
+      .locator(".workspace__screens > wuik-list-row")
+      .evaluateAll((list) =>
+        list.map(
+          (row) =>
+            (row as HTMLElement).dataset.screen ??
+            `part:${(row as HTMLElement).dataset.part}`,
+        ),
+      );
+    expect(rows.slice(0, 3)).toEqual([
+      "title",
+      "part:title/background/0",
+      "part:title/background/1",
+    ]);
+    expect(rows).toContain("characterSelect");
+    expect(rows.filter((row) => row.startsWith("part:"))).toHaveLength(
+      rows.filter((row) => row.startsWith("part:title/")).length,
+    );
+  });
+
+  test("the picture is as wide as its pane allows, at 1440 and at 1024", async ({
+    page,
+  }) => {
+    await startFromDefault(page);
+    const wide = await page.locator(".preview__frame").boundingBox();
+    expect(wide?.width ?? 0).toBeGreaterThan(850);
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await waitForPicture(page);
+    const narrow = await page.locator(".preview__frame").boundingBox();
+    expect(narrow?.width ?? 0).toBeGreaterThan(740);
+  });
+
   test("workspace stays inside the screen at 390 wide, the picture first", async ({
     page,
   }) => {

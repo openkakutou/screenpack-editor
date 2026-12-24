@@ -30,7 +30,10 @@ import { appShortcutManager } from "../shortcuts/app-shortcut-manager.ts";
 import { handleAppShortcutKeydown } from "../shortcuts/app-shortcuts.ts";
 import { bindShortcutLabel } from "../shortcuts/shortcut-label.ts";
 import { renderShortcutsPanelSection } from "../shortcuts/shortcuts-panel-section.ts";
-import type { ScreenpackBridgeOptions } from "../wasm/screenpack-bridge.ts";
+import type {
+  DrawState,
+  ScreenpackBridgeOptions,
+} from "../wasm/screenpack-bridge.ts";
 import {
   type DrawPart,
   type FileMap,
@@ -59,6 +62,13 @@ export interface WorkspaceHandle {
 }
 
 let currentDispose: (() => void) | undefined;
+
+/** A pane's title: one line of text, no box. */
+function heading(): HTMLElement {
+  const title = document.createElement("h2");
+  title.className = "workspace__title";
+  return title;
+}
 
 function textButton(
   variant: string,
@@ -167,19 +177,15 @@ export function renderWorkspaceShell(
 
   const listPane = document.createElement("div");
   listPane.className = "workspace__lists workspace__pane";
-  const screensHeader = document.createElement("wuik-section-header");
+  const screensHeader = heading();
   const screensList = document.createElement("div");
   screensList.className = "workspace__screens";
   screensList.setAttribute("role", "list");
-  const partsHeader = document.createElement("wuik-section-header");
-  const partsList = document.createElement("div");
-  partsList.className = "workspace__parts";
-  partsList.setAttribute("role", "list");
-  listPane.append(screensHeader, screensList, partsHeader, partsList);
+  listPane.append(screensHeader, screensList);
 
   const previewPane = document.createElement("div");
   previewPane.className = "workspace__preview workspace__pane";
-  const previewHeader = document.createElement("wuik-section-header");
+  const previewHeader = heading();
   const stageStatus = document.createElement("p");
   stageStatus.className = "workspace__stage-status";
   stageStatus.setAttribute("role", "status");
@@ -187,11 +193,24 @@ export function renderWorkspaceShell(
   stage.className = "workspace__stage";
   const stageNotes = document.createElement("div");
   stageNotes.className = "workspace__stage-notes";
-  previewPane.append(previewHeader, stage, stageStatus, stageNotes);
+  const controls = document.createElement("div");
+  controls.className = "workspace__controls";
+  const aspectSelect = document.createElement("wuik-select");
+  aspectSelect.className = "workspace__control";
+  for (const value of ["16:9", "4:3"]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value;
+    aspectSelect.appendChild(option);
+  }
+  const stateSelect = document.createElement("wuik-select");
+  stateSelect.className = "workspace__control";
+  controls.append(aspectSelect, stateSelect);
+  previewPane.append(previewHeader, controls, stage, stageStatus, stageNotes);
 
   const fieldsPane = document.createElement("div");
   fieldsPane.className = "workspace__fields workspace__pane";
-  const fieldsHeader = document.createElement("wuik-section-header");
+  const fieldsHeader = heading();
   const fieldsBody = document.createElement("div");
   fieldsBody.className = "workspace__fields-body";
   fieldsPane.append(fieldsHeader, fieldsBody);
@@ -322,6 +341,7 @@ export function renderWorkspaceShell(
     fileState.textContent = dirty ? t("shell.unsaved", "Unsaved changes") : "";
   }
 
+  // The screens, each followed, for the one shown, by its parts: a part belongs to its screen.
   function showScreens(): void {
     screensList.replaceChildren();
     const doc = getScreenpackDocument();
@@ -343,32 +363,32 @@ export function renderWorkspaceShell(
       row.appendChild(tag);
       row.addEventListener("click", () => chooseScreen(name));
       screensList.appendChild(row);
+      if (name === screen) {
+        for (const part of parts) {
+          screensList.appendChild(partRow(part));
+        }
+      }
     }
+  }
+
+  function partRow(part: DrawPart): HTMLElement {
+    const row = document.createElement("wuik-list-row");
+    row.className = "workspace__part";
+    row.setAttribute("role", "listitem");
+    row.dataset.part = part.id;
+    row.textContent = partLabel(part.id);
+    if (part.id === selected) row.setAttribute("selected", "");
+    row.addEventListener("click", () => preview.select(part.id));
+    return row;
   }
 
   function showParts(): void {
-    partsList.replaceChildren();
-    if (parts.length === 0) {
-      const none = document.createElement("p");
-      none.className = "workspace__empty";
-      none.textContent = t("shell.noParts", "Nothing on this screen yet.");
-      partsList.appendChild(none);
-      return;
-    }
-    for (const part of parts) {
-      const row = document.createElement("wuik-list-row");
-      row.setAttribute("role", "listitem");
-      row.dataset.part = part.id;
-      row.textContent = partLabel(part.id);
-      if (part.id === selected) row.setAttribute("selected", "");
-      row.addEventListener("click", () => preview.select(part.id));
-      partsList.appendChild(row);
-    }
+    showScreens();
   }
 
   function markSelectedPart(): void {
-    for (const row of partsList.querySelectorAll<HTMLElement>(
-      "wuik-list-row",
+    for (const row of screensList.querySelectorAll<HTMLElement>(
+      "wuik-list-row[data-part]",
     )) {
       row.toggleAttribute("selected", row.dataset.part === selected);
     }
@@ -415,8 +435,62 @@ export function renderWorkspaceShell(
     selected = null;
     showScreens();
     showStageNotes();
+    showStateControl();
     preview.setScreen(name);
   }
+
+  // What a screen can be shown as: the title before and after "press start", the select with one
+  // player or two. Other screens have a single state.
+  let stateValue = "";
+  function showStateControl(): void {
+    stateSelect.replaceChildren();
+    stateValue = "";
+    const choices: [string, string][] =
+      screen === "title"
+        ? [
+            ["menu", t("shell.state.menu", "Menu")],
+            ["pressStart", t("shell.state.pressStart", "Press start")],
+          ]
+        : screen === "characterSelect"
+          ? [
+              ["2", t("shell.state.twoPlayers", "Two players")],
+              ["1", t("shell.state.onePlayer", "One player")],
+            ]
+          : [];
+    stateSelect.hidden = choices.length === 0;
+    for (const [value, text] of choices) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = text;
+      stateSelect.appendChild(option);
+    }
+    stateSelect.setAttribute(
+      "label",
+      screen === "title"
+        ? t("shell.state.title", "Phase")
+        : t("shell.state.select", "Players"),
+    );
+    if (choices.length > 0) {
+      stateValue = choices[0][0];
+      (stateSelect as unknown as { value: string }).value = stateValue;
+    }
+    preview.setState({});
+  }
+
+  function stateOf(value: string): DrawState {
+    if (value === "pressStart") return { pressStart: true };
+    if (value === "1") return { players: 1 };
+    return {};
+  }
+
+  aspectSelect.addEventListener("wuik-change", (event) => {
+    const value = (event as CustomEvent<{ value: string }>).detail.value;
+    preview.setAspect(value === "4:3" ? 4 / 3 : 16 / 9);
+  });
+  stateSelect.addEventListener("wuik-change", (event) => {
+    stateValue = (event as CustomEvent<{ value: string }>).detail.value;
+    preview.setState(stateOf(stateValue));
+  });
 
   function showStageNotes(): void {
     stageNotes.textContent = isEditable(screen)
@@ -428,13 +502,9 @@ export function renderWorkspaceShell(
   }
 
   function translate(): void {
-    screensHeader.setAttribute("heading", t("shell.screens", "Screens"));
-    partsHeader.setAttribute(
-      "heading",
-      t("shell.parts", "Parts of this screen"),
-    );
-    previewHeader.setAttribute("heading", t("shell.picture", "Picture"));
-    fieldsHeader.setAttribute("heading", t("shell.fields", "Fields"));
+    screensHeader.textContent = t("shell.screens", "Screens");
+    previewHeader.textContent = t("shell.picture", "Picture");
+    fieldsHeader.textContent = t("shell.fields", "Fields");
     openButton.textContent = t("shell.openAnother", "Open another screenpack…");
     shortcutsButton.textContent = t("shell.shortcuts", "Shortcuts");
     shortcutsHeading.textContent = t(
@@ -473,6 +543,11 @@ export function renderWorkspaceShell(
     showFileState();
     showStageNotes();
     describeSelection();
+    aspectSelect.setAttribute(
+      "label",
+      t("shell.aspect", "Shape of the picture"),
+    );
+    showStateControl();
   }
 
   // --- Actions --------------------------------------------------------------

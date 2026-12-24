@@ -112,6 +112,7 @@
     "victory": "Victoire"
   },
   "shell": {
+    "aspect": "Forme de l'image",
     "borrowed": "Cet écran vient du screenpack par défaut : vous le voyez comme le jeu le dessine, mais il ne peut pas encore être modifié ici.",
     "discard": {
       "discard": "Abandonner et ouvrir",
@@ -121,16 +122,22 @@
     },
     "drawFailed": "L'image n'a pas pu être dessinée : {{error}}",
     "fields": "Champs",
-    "noParts": "Rien sur cet écran pour l'instant.",
     "openAnother": "Ouvrir un autre screenpack…",
     "openHeading": "Ouvrir un autre screenpack",
-    "parts": "Parties de cet écran",
     "picture": "Image",
     "pictureLabel": "Image de l'écran : Tab choisit une partie, les flèches la déplacent",
     "screens": "Écrans",
     "selection": "{{part}} : {{x}} vers la droite, {{y}} vers le bas",
     "shortcuts": "Raccourcis",
     "shortcutsHeading": "Raccourcis clavier",
+    "state": {
+      "title": "Phase",
+      "select": "Joueurs",
+      "menu": "Menu",
+      "pressStart": "Appuyez sur start",
+      "onePlayer": "Un joueur",
+      "twoPlayers": "Deux joueurs"
+    },
     "unsaved": "Changements non enregistrés"
   },
   "shortcuts": {

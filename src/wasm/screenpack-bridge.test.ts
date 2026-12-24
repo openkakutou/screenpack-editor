@@ -81,12 +81,35 @@ describe("the screenpack bridge", () => {
       800,
       450,
       5000,
+      {},
       options,
     );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.drawing.parts.map((part) => part.id)).toContain("title/logo");
+  });
+
+  it("draws the title in the press-start phase, with the prompt and no menu", async () => {
+    const files = await defaults();
+    const model = await loaded(files);
+
+    const result = await drawScreen(
+      files,
+      model,
+      "title",
+      800,
+      450,
+      5000,
+      { pressStart: true },
+      options,
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const ids = result.drawing.parts.map((part) => part.id);
+    expect(ids).toContain("title/pressStart");
+    expect(ids).not.toContain("title/menu");
   });
 
   it("rejects a screen it does not know, as a failure and not an exception", async () => {
@@ -100,6 +123,7 @@ describe("the screenpack bridge", () => {
       800,
       450,
       0,
+      {},
       options,
     );
 

@@ -45,6 +45,7 @@ interface OpenKakutouScreenpackGlobal {
     width: number,
     height: number,
     elapsedMs: number,
+    state: string,
   ): Raw & { drawing: string | null };
 }
 
@@ -201,6 +202,12 @@ export async function defaultScreenpackFiles(
   return { ok: true, files: raw.files };
 }
 
+/** The state a screen is shown in: the title's prompt or menu, how many players pick on the select. */
+export interface DrawState {
+  pressStart?: boolean;
+  players?: 1 | 2;
+}
+
 export type Drawn = { ok: true; drawing: Drawing } | Failure;
 
 /** A screen of the model, laid out as the game does at a size, with sample content. */
@@ -211,6 +218,7 @@ export async function drawScreen(
   width: number,
   height: number,
   elapsedMs: number,
+  state: DrawState = {},
   options: ScreenpackBridgeOptions = {},
 ): Promise<Drawn> {
   const api = await ready(options);
@@ -221,6 +229,7 @@ export async function drawScreen(
     width,
     height,
     elapsedMs,
+    JSON.stringify(state),
   );
   if (raw.error !== null || raw.drawing === null) {
     return failure(raw);
