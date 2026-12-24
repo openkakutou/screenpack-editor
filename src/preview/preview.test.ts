@@ -1,0 +1,246 @@
+import { CommandStack } from "@openkakutou/web-ui-kit";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { findPart } from "../model/parts.ts";
+import type { Drawing, Model } from "../wasm/types.ts";
+import type { AssetStore } from "./asset-store.ts";
+import {
+  type PreviewContext,
+  type PreviewHandle,
+  createPreview,
+} from "./preview.ts";
+
+class FakeResizeObserver {
+  observe(): void {}
+  disconnect(): void {}
+}
+
+const DRAWING: Drawing = {
+  width: 800,
+  height: 450,
+  ops: [],
+  glyphs: [],
+  parts: [
+    { id: "title/background/0", x: 0, y: 0, w: 800, h: 450, from: 0, to: 1 },
+    { id: "title/logo", x: 300, y: 50, w: 200, h: 100, from: 1, to: 2 },
+    { id: "title/version", x: 700, y: 420, w: 80, h: 20, from: 2, to: 3 },
+  ],
+};
+
+function model(): Model {
+  return {
+    name: "x",
+    fonts: {},
+    screens: {
+      title: {
+        background: [
+          { anchor: "topLeft", pivot: "", offset: [0, 0], size: [400, 100] },
+        ],
+        logo: { anchor: "top", pivot: "", offset: [0, 14], size: [100, null] },
+      },
+    },
+  };
+}
+
+let preview: PreviewHandle;
+let current: Model;
+let stack: CommandStack;
+let onEdited: ReturnType<typeof vi.fn>;
+let onSelect: ReturnType<typeof vi.fn>;
+let editable = true;
+
+function build(): void {
+  current = model();
+  stack = new CommandStack();
+  onEdited = vi.fn();
+  onSelect = vi.fn();
+  const context: PreviewContext = {
+    current: () => ({
+      model: current,
+      assetFiles: {},
+      assets: { prepare: async () => false } as unknown as AssetStore,
+    }),
+    isEditable: () => editable,
+    stack,
+    onEdited: onEdited as never,
+    onSelect: onSelect as never,
+    onParts: () => undefined,
+    onProblem: () => undefined,
+    draw: (async () => ({ ok: true, drawing: DRAWING })) as never,
+    devicePixelRatio: () => 1,
+  };
+  preview = createPreview(context);
+  document.body.appendChild(preview.element);
+  Object.defineProperty(preview.element, "clientWidth", { value: 800 });
+  Object.defineProperty(preview.element, "clientHeight", { value: 450 });
+  preview.element.getBoundingClientRect = () => ({
+    left: 0,
+    top: 0,
+    width: 800,
+    height: 450,
+    right: 800,
+    bottom: 450,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  });
+}
+
+function pointer(
+  type: string,
+  x: number,
+  y: number,
+  target?: EventTarget,
+): void {
+  const event = new MouseEvent(type, {
+    clientX: x,
+    clientY: y,
+    button: 0,
+    bubbles: true,
+  });
+  (target ?? preview.element).dispatchEvent(event);
+}
+
+beforeEach(async () => {
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  HTMLCanvasElement.prototype.getContext = (() => null) as never;
+  editable = true;
+  build();
+  preview.setScreen("title");
+  await preview.refresh();
+});
+
+afterEach(() => {
+  preview.dispose();
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
+
+describe("the picture", () => {
+  it("chooses the part under a click, outlines it, and tells the shell", () => {
+    pointer("pointerdown", 400, 100);
+
+    expect(preview.selected()).toBe("title/logo");
+    expect(onSelect).toHaveBeenLastCalledWith("title/logo");
+    const outline = preview.element.querySelector(
+      ".preview__outline",
+    ) as HTMLElement;
+    expect(outline.hidden).toBe(false);
+    expect([
+      outline.style.left,
+      outline.style.top,
+      outline.style.width,
+      outline.style.height,
+    ]).toEqual(["300px", "50px", "200px", "100px"]);
+  });
+
+  it("moves a part by a drag, in units of a hundredth of the height, as one step of the history", () => {
+    pointer("pointerdown", 400, 100);
+
+    pointer("pointermove", 436, 127); // 36 px across = 8 units, 27 px down = 6 units of 4.5 px
+    pointer("pointerup", 436, 127);
+
+    expect(findPart(current, "title/logo")).toMatchObject({
+      anchor: "top",
+      offset: [8, 20],
+    });
+    stack.undo();
+    expect(findPart(current, "title/logo")?.offset).toEqual([0, 14]);
+    expect(stack.canUndo).toBe(false);
+  });
+
+  it("leaves no step for a click that did not move", () => {
+    pointer("pointerdown", 400, 100);
+    pointer("pointerup", 400, 100);
+
+    expect(stack.canUndo).toBe(false);
+  });
+
+  it("does not move a part of a screen that is not the person's own", () => {
+    editable = false;
+    pointer("pointerdown", 400, 100);
+
+    pointer("pointermove", 500, 200);
+    pointer("pointerup", 500, 200);
+
+    expect(preview.selected()).toBe("title/logo");
+    expect(findPart(current, "title/logo")?.offset).toEqual([0, 14]);
+  });
+
+  it("does not move a part the model does not hold, the version taken from the default", () => {
+    pointer("pointerdown", 720, 430);
+
+    pointer("pointermove", 760, 400);
+    pointer("pointerup", 760, 400);
+
+    expect(preview.selected()).toBe("title/version");
+    expect(stack.canUndo).toBe(false);
+  });
+
+  it("resizes from the corner handle, as one step", () => {
+    pointer("pointerdown", 400, 100);
+    const handle = preview.element.querySelector(
+      ".preview__handle",
+    ) as HTMLElement;
+    expect(handle.hidden).toBe(false);
+
+    pointer("pointerdown", 500, 150, handle);
+    pointer("pointermove", 545, 150, handle); // 45 px = 10 units; pivot at the top centre: 20 units more width
+    pointer("pointerup", 545, 150, handle);
+
+    expect(findPart(current, "title/logo")?.size).toEqual([120, null]);
+    stack.undo();
+    expect(findPart(current, "title/logo")?.size).toEqual([100, null]);
+  });
+
+  it("puts the part back when Escape cancels the drag", () => {
+    pointer("pointerdown", 400, 100);
+    pointer("pointermove", 480, 160);
+
+    preview.element.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    pointer("pointerup", 480, 160);
+
+    expect(findPart(current, "title/logo")?.offset).toEqual([0, 14]);
+    expect(stack.canUndo).toBe(false);
+  });
+
+  it("goes through the parts with Tab and Shift+Tab, and lets the keyboard leave past the last", () => {
+    const key = (shiftKey: boolean) =>
+      preview.element.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Tab",
+          shiftKey,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+
+    key(false);
+    expect(preview.selected()).toBe("title/background/0");
+    key(false);
+    expect(preview.selected()).toBe("title/logo");
+    key(true);
+    expect(preview.selected()).toBe("title/background/0");
+    key(true);
+    expect(preview.selected()).toBeNull();
+  });
+
+  it("moves the chosen part by an arrow key, one unit, ten with Shift", () => {
+    preview.select("title/logo");
+    const arrow = (key: string, shiftKey = false) =>
+      preview.element.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key,
+          shiftKey,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+
+    arrow("ArrowLeft");
+    arrow("ArrowDown", true);
+
+    expect(findPart(current, "title/logo")?.offset).toEqual([-1, 24]);
+  });
+});

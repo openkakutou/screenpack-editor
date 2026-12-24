@@ -1,0 +1,36 @@
+# screenpack-editor
+
+An editor for an [OpenKakutou](https://github.com/openkakutou) screenpack, the folder of files that says how the game's screens look. It reads, checks, draws and writes a screenpack through the shared [`screenpack`](https://github.com/openkakutou/screenpack) library's WebAssembly build.
+
+<!-- vibe:begin:features -->
+Available now (0.1.0): open, see, place, save.
+
+- Open a screenpack folder (picked or dropped), or start from the game's default screenpack. What is wrong with a folder is listed with file and line.
+- The twelve screens, each marked "Own" or "Default" (a screen the screenpack leaves to the default one).
+- A large picture of each screen, laid out by the library as the game lays it out (units, anchors, pivots, offsets, menus, transitions), with sample content: menus with entries, a roster, stand-ins for portraits.
+- Choose a part by click, in the list, or with Tab; it is outlined. Move it by drag or arrow keys (1 unit, 10 with Shift): its anchor is kept, its offset is written. Resize it from the corner where it has a size. Its fields are beside, in words. One undo step per gesture.
+- Save writes only the files that changed, over the original bytes: comments, spacing, order and line endings stay. Written into the screenpack's folder where the browser allows it, downloaded otherwise.
+- English and French, light and dark theme, remappable Save/Undo/Redo shortcuts.
+<!-- vibe:end:features -->
+
+## Install
+
+Requires Node.js `^20.19.0` or `>=22.12.0`.
+
+```sh
+npm install
+npm run wasm:download -- v0.12.0   # the screenpack library's WebAssembly build, into public/wasm/screenpack/
+npm run dev
+```
+
+```sh
+npm test            # Vitest
+npm run lint        # Biome
+npm run test:visual # Playwright; see docs/testing.md for the pinned container
+```
+
+## Documentation
+
+- [`docs/testing.md`](docs/testing.md) — the suites and the visual baselines
+- [`.vibe/decisions/`](.vibe/decisions/) — why it is built this way
+- [`.ux/`](.ux/) — the screens and their structure

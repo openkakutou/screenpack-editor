@@ -1,0 +1,33 @@
+{
+  "name": "screenpack-editor",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Editor for an OpenKakutou screenpack: open one, see its screens as the game draws them, place their parts and save it.",
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:visual": "playwright test",
+    "test:visual:update": "playwright test --update-snapshots",
+    "lint": "biome check --write .",
+    "wasm:download": "node scripts/download-screenpack-wasm.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@playwright/test": "1.62.1",
+    "@types/node": "^22.20.1",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.7.3",
+    "vite": "^8.2.1",
+    "vitest": "^4.1.10"
+  },
+  "dependencies": {
+    "@openkakutou/web-ui-kit": "^0.27.0"
+  }
+}

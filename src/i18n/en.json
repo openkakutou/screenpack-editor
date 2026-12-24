@@ -1,0 +1,143 @@
+{
+  "actions": {
+    "redo": "Redo",
+    "save": "Save",
+    "undo": "Undo"
+  },
+  "anchors": {
+    "bottom": "Bottom",
+    "bottomLeft": "Bottom left",
+    "bottomRight": "Bottom right",
+    "center": "Centre",
+    "left": "Left",
+    "right": "Right",
+    "top": "Top",
+    "topLeft": "Top left",
+    "topRight": "Top right"
+  },
+  "app": {
+    "languageLabel": "Language"
+  },
+  "errors": {
+    "designTokensFailedBody": "The design system's tokens stylesheet didn't load. Try reloading the page; if this keeps happening, please report it.",
+    "designTokensFailedHeading": "{{title}} failed to load"
+  },
+  "fields": {
+    "anchor": "Hangs from",
+    "borrowedScreen": "This screen comes from the default screenpack, so it cannot be changed here yet.",
+    "followsOther": "Follows the other side",
+    "height": "Height",
+    "image": "Image",
+    "none": "Choose a part on the picture or in the list to see its fields.",
+    "notInFile": "This part is not in the screenpack's own files: the game takes it from the default screenpack. Copying it into the screenpack comes in a later version.",
+    "offsetX": "Across",
+    "offsetY": "Down",
+    "pivot": "Held by",
+    "pivotSame": "Same as where it hangs from",
+    "style": "Text style",
+    "text": "Text",
+    "width": "Width"
+  },
+  "input": {
+    "dropHint": "…or drag and drop it here",
+    "empty": "That folder is empty.",
+    "folderLabel": "Open a screenpack folder (the one with screenpack.json in it)",
+    "noScreenpack": "No screenpack.json in that folder. A screenpack is a folder with a screenpack.json at its top.",
+    "or": "or",
+    "readError": "A file could not be read: {{message}}",
+    "reading": "Reading the screenpack…",
+    "refused": "This screenpack cannot be opened:",
+    "several": "That folder holds several screenpacks: {{roots}}. Open one of them.",
+    "startDefault": "Start from the game's default screenpack"
+  },
+  "launchScreen": {
+    "gist": "You get the twelve screens, the picture of each one, and the fields of the part you choose.",
+    "intro": "Change how the game's screens look and save your screenpack without losing a comment: see each screen as the game draws it, move its parts, and every other line of the files stays as it was."
+  },
+  "parts": {
+    "arrows": "Arrows",
+    "background": "Background",
+    "controls": "Controls",
+    "countdown": "Countdown",
+    "cursor": "Cursor",
+    "demo": "Demo",
+    "dim": "Dim",
+    "foreground": "Foreground",
+    "grid": "Grid",
+    "hint": "Hint",
+    "left": "Left",
+    "list": "List",
+    "logo": "Logo",
+    "menu": "Menu",
+    "message": "Message",
+    "name": "Name",
+    "p1": "Player 1",
+    "p2": "Player 2",
+    "portrait": "Portrait",
+    "pressStart": "Press start",
+    "preview": "Preview",
+    "right": "Right",
+    "score": "Score",
+    "scrollbar": "Scrollbar",
+    "stage": "Stage",
+    "teamMenu": "Team menu",
+    "title": "Title",
+    "version": "Version",
+    "winner": "Winner"
+  },
+  "problems": {
+    "more": "and {{count}} more"
+  },
+  "save": {
+    "refused": "The screenpack was not saved, because what you changed would not load:",
+    "removed": "Remove by hand: {{files}}",
+    "saved": "Saved {{count}} file(s): {{files}}",
+    "unchanged": "Nothing changed: nothing to save.",
+    "writeError": "The files could not be written: {{message}}"
+  },
+  "screens": {
+    "characterSelect": "Character select",
+    "continue": "Continue",
+    "error": "Error screen",
+    "fromDefault": "Default",
+    "matchSetup": "Match setup",
+    "moveList": "Move list",
+    "options": "Options",
+    "own": "Own",
+    "pause": "Pause menu",
+    "results": "Results",
+    "stageSelect": "Stage select",
+    "title": "Title screen",
+    "versus": "Versus screen",
+    "victory": "Victory"
+  },
+  "shell": {
+    "borrowed": "This screen comes from the default screenpack: you see it as the game draws it, but it cannot be changed here yet.",
+    "discard": {
+      "discard": "Discard and open",
+      "heading": "Discard your changes?",
+      "keep": "Keep editing",
+      "text": "This screenpack has changes that are not saved. Opening another one loses them."
+    },
+    "drawFailed": "The picture could not be drawn: {{error}}",
+    "fields": "Fields",
+    "noParts": "Nothing on this screen yet.",
+    "openAnother": "Open another screenpack…",
+    "openHeading": "Open another screenpack",
+    "parts": "Parts of this screen",
+    "picture": "Picture",
+    "pictureLabel": "Picture of the screen: Tab chooses a part, the arrow keys move it",
+    "screens": "Screens",
+    "selection": "{{part}}: {{x}} across, {{y}} down",
+    "shortcuts": "Shortcuts",
+    "shortcutsHeading": "Keyboard shortcuts",
+    "unsaved": "Unsaved changes"
+  },
+  "shortcuts": {
+    "arrows": "Arrow keys: move the chosen part by 1 unit",
+    "escape": "Escape: cancel a drag in progress, or choose no part",
+    "sectionLabel": "Keyboard Shortcuts",
+    "shiftArrows": "Shift + arrow keys: move it by 10 units",
+    "tab": "Tab, Shift + Tab: choose the next or previous part of the picture"
+  }
+}

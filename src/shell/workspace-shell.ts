@@ -1,0 +1,635 @@
+// The workspace: a toolbar over three panes: the screens (and the parts of the one shown), the
+// picture, and the fields of the chosen part. See .ux/screens/workspace.md.
+import type { WuikLocaleSwitcherElement } from "@openkakutou/web-ui-kit";
+import { commandStack } from "../document/command-stack-store.ts";
+import {
+  getScreenpackDocument,
+  hasUnsavedScreenpackChanges,
+  notifyScreenpackDocumentChanged,
+  onScreenpackDocumentChange,
+} from "../document/screenpack-document-store.ts";
+import { renderFieldsPanel } from "../editor/fields-panel.ts";
+import {
+  type FileWriter,
+  type SaveOutcome,
+  forgetFolder,
+  pageWriter,
+  saveCurrentScreenpack,
+} from "../editor/save.ts";
+import {
+  type UndoRedoControlsHandle,
+  renderUndoRedoControls,
+} from "../editor/undo-redo-controls.ts";
+import { getI18n, onLocaleChange, t } from "../i18n/i18n.ts";
+import type { OpenOptions } from "../input/open-screenpack.ts";
+import { renderScreenpackInput } from "../input/screenpack-input-view.ts";
+import { findPart } from "../model/parts.ts";
+import { AssetStore } from "../preview/asset-store.ts";
+import { type PreviewHandle, createPreview } from "../preview/preview.ts";
+import { appShortcutManager } from "../shortcuts/app-shortcut-manager.ts";
+import { handleAppShortcutKeydown } from "../shortcuts/app-shortcuts.ts";
+import { bindShortcutLabel } from "../shortcuts/shortcut-label.ts";
+import { renderShortcutsPanelSection } from "../shortcuts/shortcuts-panel-section.ts";
+import type { ScreenpackBridgeOptions } from "../wasm/screenpack-bridge.ts";
+import {
+  type DrawPart,
+  type FileMap,
+  SCREEN_NAMES,
+  type ScreenName,
+} from "../wasm/types.ts";
+import { loadDefaultPack, pictureFiles } from "./default-pack.ts";
+import { APP_TITLE } from "./launch-screen.ts";
+import { partLabel, screenTitle } from "./part-labels.ts";
+import { renderProblems } from "./problems-list.ts";
+import { createThemeSwitch } from "./theme.ts";
+
+export interface WorkspaceShellOptions {
+  /** Forwarded to the folder input of the "Open another" dialog; injectable for testing. */
+  openOptions?: OpenOptions;
+  bridgeOptions?: ScreenpackBridgeOptions;
+  /** Where a save's changed files go; the page's own (a folder, or downloads) by default. */
+  writer?: FileWriter;
+}
+
+export interface WorkspaceHandle {
+  /** A screenpack was opened: start over with the one in the store. */
+  showScreenpack(): void;
+  /** Stops listening to the page and to the store. */
+  dispose(): void;
+}
+
+let currentDispose: (() => void) | undefined;
+
+function textButton(
+  variant: string,
+  action: string,
+  text: string,
+): HTMLElement {
+  const button = document.createElement("wuik-button");
+  button.setAttribute("variant", variant);
+  button.dataset.action = action;
+  button.textContent = text;
+  return button;
+}
+
+export function renderWorkspaceShell(
+  root: HTMLElement,
+  version: string,
+  options: WorkspaceShellOptions,
+): WorkspaceHandle {
+  currentDispose?.();
+  root.replaceChildren();
+  const stops: (() => void)[] = [];
+  const shell = document.createElement("wuik-app-shell");
+
+  // --- Toolbar --------------------------------------------------------------
+  const toolbar = document.createElement("wuik-toolbar");
+  toolbar.slot = "toolbar";
+  toolbar.setAttribute("role", "banner");
+  const toolbarRow = document.createElement("div");
+  toolbarRow.className = "workspace__toolbar";
+
+  const brand = document.createElement("div");
+  brand.className = "workspace__brand";
+  const title = document.createElement("h1");
+  title.className = "app-title";
+  title.textContent = APP_TITLE;
+  const versionLabel = document.createElement("span");
+  versionLabel.className = "app-version";
+  versionLabel.textContent = `v${version}`;
+  brand.append(title, versionLabel);
+
+  const file = document.createElement("div");
+  file.className = "workspace__file";
+  const fileName = document.createElement("span");
+  fileName.className = "workspace__file-name";
+  const fileState = document.createElement("wuik-tag");
+  fileState.className = "workspace__file-state";
+  file.append(fileName, fileState);
+
+  const actions = document.createElement("div");
+  actions.className = "workspace__actions";
+  const undoRedoHost = document.createElement("div");
+  undoRedoHost.className = "app-undo-redo";
+  const undoRedo: UndoRedoControlsHandle = renderUndoRedoControls(undoRedoHost);
+  const openButton = textButton(
+    "secondary",
+    "open-screenpack",
+    t("shell.openAnother", "Open another screenpack…"),
+  );
+  const saveButton = textButton("primary", "save", t("actions.save", "Save"));
+  const shortcutsButton = textButton(
+    "ghost",
+    "show-shortcuts",
+    t("shell.shortcuts", "Shortcuts"),
+  );
+  const localeSwitcher = document.createElement(
+    "wuik-locale-switcher",
+  ) as unknown as WuikLocaleSwitcherElement;
+  localeSwitcher.className = "locale-switcher";
+  localeSwitcher.i18n = getI18n();
+  actions.append(
+    undoRedoHost,
+    openButton,
+    saveButton,
+    shortcutsButton,
+    createThemeSwitch(),
+    localeSwitcher,
+  );
+
+  stops.push(
+    bindShortcutLabel(
+      undoRedo.undoButton,
+      appShortcutManager,
+      "undo",
+      t("actions.undo", "Undo"),
+    ),
+    bindShortcutLabel(
+      undoRedo.redoButton,
+      appShortcutManager,
+      "redo",
+      t("actions.redo", "Redo"),
+    ),
+    bindShortcutLabel(
+      saveButton,
+      appShortcutManager,
+      "save-export",
+      t("actions.save", "Save"),
+    ),
+  );
+  toolbarRow.append(brand, file, actions);
+  toolbar.appendChild(toolbarRow);
+  shell.appendChild(toolbar);
+
+  // --- Panes ---------------------------------------------------------------
+  const main = document.createElement("main");
+  main.className = "workspace";
+
+  const listPane = document.createElement("div");
+  listPane.className = "workspace__lists workspace__pane";
+  const screensHeader = document.createElement("wuik-section-header");
+  const screensList = document.createElement("div");
+  screensList.className = "workspace__screens";
+  screensList.setAttribute("role", "list");
+  const partsHeader = document.createElement("wuik-section-header");
+  const partsList = document.createElement("div");
+  partsList.className = "workspace__parts";
+  partsList.setAttribute("role", "list");
+  listPane.append(screensHeader, screensList, partsHeader, partsList);
+
+  const previewPane = document.createElement("div");
+  previewPane.className = "workspace__preview workspace__pane";
+  const previewHeader = document.createElement("wuik-section-header");
+  const stageStatus = document.createElement("p");
+  stageStatus.className = "workspace__stage-status";
+  stageStatus.setAttribute("role", "status");
+  const stage = document.createElement("div");
+  stage.className = "workspace__stage";
+  const stageNotes = document.createElement("div");
+  stageNotes.className = "workspace__stage-notes";
+  previewPane.append(previewHeader, stage, stageStatus, stageNotes);
+
+  const fieldsPane = document.createElement("div");
+  fieldsPane.className = "workspace__fields workspace__pane";
+  const fieldsHeader = document.createElement("wuik-section-header");
+  const fieldsBody = document.createElement("div");
+  fieldsBody.className = "workspace__fields-body";
+  fieldsPane.append(fieldsHeader, fieldsBody);
+
+  main.append(listPane, previewPane, fieldsPane);
+  const notice = document.createElement("div");
+  notice.className = "workspace__notice";
+  notice.setAttribute("role", "status");
+  const frame = document.createElement("div");
+  frame.className = "workspace__frame";
+  frame.append(notice, main);
+  shell.appendChild(frame);
+
+  // --- Dialogs ---------------------------------------------------------------
+  const discardDialog = document.createElement("wuik-dialog");
+  const discardHeading = document.createElement("span");
+  discardHeading.slot = "heading";
+  const discardText = document.createElement("p");
+  const discardActions = document.createElement("div");
+  discardActions.className = "workspace__dialog-actions";
+  const keepButton = textButton(
+    "secondary",
+    "keep-editing",
+    t("shell.discard.keep", "Keep editing"),
+  );
+  const discardButton = textButton(
+    "primary",
+    "discard-changes",
+    t("shell.discard.discard", "Discard and open"),
+  );
+  discardActions.append(keepButton, discardButton);
+  discardDialog.append(discardHeading, discardText, discardActions);
+
+  const openDialog = document.createElement("wuik-dialog");
+  const openHeading = document.createElement("span");
+  openHeading.slot = "heading";
+  const openBody = document.createElement("div");
+  openDialog.append(openHeading, openBody);
+
+  const shortcutsHost = document.createElement("div");
+  const shortcutsPanel = renderShortcutsPanelSection(
+    shortcutsHost,
+    appShortcutManager,
+  );
+  const shortcutsDialog = document.createElement("wuik-dialog");
+  const shortcutsHeading = document.createElement("span");
+  shortcutsHeading.slot = "heading";
+  shortcutsDialog.append(shortcutsHeading, shortcutsHost);
+
+  shell.append(openDialog, discardDialog, shortcutsDialog);
+  root.appendChild(shell);
+
+  // --- State --------------------------------------------------------------
+  let screen: ScreenName = SCREEN_NAMES[0];
+  let parts: DrawPart[] = [];
+  let selected: string | null = null;
+  let assets: AssetStore | null = null;
+  let assetFiles: FileMap = {};
+  let assetFilesSource: FileMap | null = null;
+  let defaultReady = false;
+
+  function isEditable(name: ScreenName): boolean {
+    return !(getScreenpackDocument()?.fromDefault.includes(name) ?? false);
+  }
+
+  function currentFiles(): FileMap {
+    const doc = getScreenpackDocument();
+    if (doc === null) return {};
+    if (assetFilesSource !== doc.files) {
+      assetFilesSource = doc.files;
+      assetFiles = pictureFiles(doc.files);
+    }
+    return assetFiles;
+  }
+
+  const preview: PreviewHandle = createPreview({
+    current() {
+      const doc = getScreenpackDocument();
+      if (doc === null || assets === null || !defaultReady) return null;
+      return { model: doc.model, assetFiles: currentFiles(), assets };
+    },
+    isEditable,
+    stack: commandStack,
+    onEdited() {
+      afterEdit();
+      showFields();
+    },
+    onSelect(id) {
+      selected = id;
+      showFields();
+      markSelectedPart();
+      describeSelection();
+    },
+    onParts(next) {
+      parts = next;
+      showParts();
+    },
+    onProblem(error, problems) {
+      notice.replaceChildren();
+      const text = document.createElement("p");
+      text.textContent = t(
+        "shell.drawFailed",
+        "The picture could not be drawn: {{error}}",
+        { error },
+      );
+      notice.appendChild(text);
+      const list = document.createElement("div");
+      renderProblems(list, problems);
+      notice.appendChild(list);
+    },
+    bridgeOptions: options.bridgeOptions,
+  });
+  stage.appendChild(preview.element);
+  stops.push(() => preview.dispose());
+
+  function afterEdit(): void {
+    undoRedo.refresh();
+    showFileState();
+    void preview.refresh();
+  }
+
+  function showFileState(): void {
+    const doc = getScreenpackDocument();
+    fileName.textContent = doc?.name ?? "";
+    const dirty = hasUnsavedScreenpackChanges();
+    file.dataset.state = dirty ? "unsaved" : "saved";
+    fileState.hidden = !dirty;
+    fileState.textContent = dirty ? t("shell.unsaved", "Unsaved changes") : "";
+  }
+
+  function showScreens(): void {
+    screensList.replaceChildren();
+    const doc = getScreenpackDocument();
+    for (const name of SCREEN_NAMES) {
+      const row = document.createElement("wuik-list-row");
+      row.setAttribute("role", "listitem");
+      row.dataset.screen = name;
+      if (name === screen) row.setAttribute("selected", "");
+      const label = document.createElement("span");
+      label.textContent = screenTitle(name);
+      row.appendChild(label);
+      const own = !(doc?.fromDefault.includes(name) ?? false);
+      const tag = document.createElement("wuik-tag");
+      tag.slot = "end";
+      tag.dataset.source = own ? "own" : "default";
+      tag.textContent = own
+        ? t("screens.own", "Own")
+        : t("screens.fromDefault", "Default");
+      row.appendChild(tag);
+      row.addEventListener("click", () => chooseScreen(name));
+      screensList.appendChild(row);
+    }
+  }
+
+  function showParts(): void {
+    partsList.replaceChildren();
+    if (parts.length === 0) {
+      const none = document.createElement("p");
+      none.className = "workspace__empty";
+      none.textContent = t("shell.noParts", "Nothing on this screen yet.");
+      partsList.appendChild(none);
+      return;
+    }
+    for (const part of parts) {
+      const row = document.createElement("wuik-list-row");
+      row.setAttribute("role", "listitem");
+      row.dataset.part = part.id;
+      row.textContent = partLabel(part.id);
+      if (part.id === selected) row.setAttribute("selected", "");
+      row.addEventListener("click", () => preview.select(part.id));
+      partsList.appendChild(row);
+    }
+  }
+
+  function markSelectedPart(): void {
+    for (const row of partsList.querySelectorAll<HTMLElement>(
+      "wuik-list-row",
+    )) {
+      row.toggleAttribute("selected", row.dataset.part === selected);
+    }
+  }
+
+  function showFields(): void {
+    const doc = getScreenpackDocument();
+    if (doc === null) return;
+    renderFieldsPanel(fieldsBody, {
+      model: doc.model,
+      id: selected,
+      editable: isEditable(screen),
+      stack: commandStack,
+      onEdited: afterEdit,
+    });
+  }
+
+  function describeSelection(): void {
+    const doc = getScreenpackDocument();
+    if (selected === null || doc === null) {
+      stageStatus.textContent = "";
+      return;
+    }
+    const part = findPart(doc.model, selected);
+    const offset =
+      part !== undefined && Array.isArray(part.offset) ? part.offset : null;
+    if (offset === null) {
+      stageStatus.textContent = partLabel(selected);
+      return;
+    }
+    stageStatus.textContent = t(
+      "shell.selection",
+      "{{part}}: {{x}} across, {{y}} down",
+      {
+        part: partLabel(selected),
+        x: String(offset[0]),
+        y: String(offset[1]),
+      },
+    );
+  }
+
+  function chooseScreen(name: ScreenName): void {
+    screen = name;
+    selected = null;
+    showScreens();
+    showStageNotes();
+    preview.setScreen(name);
+  }
+
+  function showStageNotes(): void {
+    stageNotes.textContent = isEditable(screen)
+      ? ""
+      : t(
+          "shell.borrowed",
+          "This screen comes from the default screenpack: you see it as the game draws it, but it cannot be changed here yet.",
+        );
+  }
+
+  function translate(): void {
+    screensHeader.setAttribute("heading", t("shell.screens", "Screens"));
+    partsHeader.setAttribute(
+      "heading",
+      t("shell.parts", "Parts of this screen"),
+    );
+    previewHeader.setAttribute("heading", t("shell.picture", "Picture"));
+    fieldsHeader.setAttribute("heading", t("shell.fields", "Fields"));
+    openButton.textContent = t("shell.openAnother", "Open another screenpack…");
+    shortcutsButton.textContent = t("shell.shortcuts", "Shortcuts");
+    shortcutsHeading.textContent = t(
+      "shell.shortcutsHeading",
+      "Keyboard shortcuts",
+    );
+    openHeading.textContent = t("shell.openHeading", "Open another screenpack");
+    discardHeading.textContent = t(
+      "shell.discard.heading",
+      "Discard your changes?",
+    );
+    discardText.textContent = t(
+      "shell.discard.text",
+      "This screenpack has changes that are not saved. Opening another one loses them.",
+    );
+    keepButton.textContent = t("shell.discard.keep", "Keep editing");
+    discardButton.textContent = t("shell.discard.discard", "Discard and open");
+    localeSwitcher.setAttribute("label", t("app.languageLabel", "Language"));
+    stage.setAttribute(
+      "aria-label",
+      t(
+        "shell.pictureLabel",
+        "Picture of the screen: Tab chooses a part, the arrow keys move it",
+      ),
+    );
+    preview.element.setAttribute(
+      "aria-label",
+      t(
+        "shell.pictureLabel",
+        "Picture of the screen: Tab chooses a part, the arrow keys move it",
+      ),
+    );
+    showScreens();
+    showParts();
+    showFields();
+    showFileState();
+    showStageNotes();
+    describeSelection();
+  }
+
+  // --- Actions --------------------------------------------------------------
+  async function save(): Promise<void> {
+    const outcome = await saveCurrentScreenpack({
+      write: options.writer ?? pageWriter(),
+      bridgeOptions: options.bridgeOptions,
+    });
+    showSaveOutcome(outcome);
+    showFileState();
+    undoRedo.refresh();
+  }
+
+  function showSaveOutcome(outcome: SaveOutcome): void {
+    notice.replaceChildren();
+    const text = document.createElement("p");
+    switch (outcome.status) {
+      case "no-document":
+      case "cancelled":
+        return;
+      case "unchanged":
+        text.textContent = t(
+          "save.unchanged",
+          "Nothing changed: nothing to save.",
+        );
+        break;
+      case "saved":
+        text.textContent = t(
+          "save.saved",
+          "Saved {{count}} file(s): {{files}}",
+          {
+            count: String(outcome.changed.length),
+            files: outcome.changed.join(", "),
+          },
+        );
+        if (outcome.removed.length > 0) {
+          text.textContent += ` ${t("save.removed", "Remove by hand: {{files}}", { files: outcome.removed.join(", ") })}`;
+        }
+        break;
+      case "write-error":
+        text.textContent = t(
+          "save.writeError",
+          "The files could not be written: {{message}}",
+          { message: outcome.message },
+        );
+        break;
+      case "refused": {
+        text.textContent = t(
+          "save.refused",
+          "The screenpack was not saved, because what you changed would not load:",
+        );
+        notice.appendChild(text);
+        const list = document.createElement("div");
+        renderProblems(list, outcome.problems);
+        notice.appendChild(list);
+        return;
+      }
+    }
+    notice.appendChild(text);
+  }
+
+  saveButton.addEventListener("click", () => void save());
+  undoRedo.undoButton.addEventListener("click", () => afterEdit());
+  undoRedo.redoButton.addEventListener("click", () => afterEdit());
+  shortcutsButton.addEventListener("click", () =>
+    shortcutsDialog.toggleAttribute("open", true),
+  );
+  let stopInput: (() => void) | undefined;
+  function showOpenDialog(): void {
+    stopInput?.();
+    stopInput = renderScreenpackInput(openBody, {
+      openOptions: options.openOptions,
+      onOpened: () => {
+        openDialog.removeAttribute("open");
+        forgetFolder();
+        showScreenpack();
+      },
+    });
+    openDialog.toggleAttribute("open", true);
+  }
+  stops.push(() => stopInput?.());
+  openButton.addEventListener("click", () => {
+    if (hasUnsavedScreenpackChanges()) {
+      discardDialog.toggleAttribute("open", true);
+      return;
+    }
+    showOpenDialog();
+  });
+  keepButton.addEventListener("click", () =>
+    discardDialog.removeAttribute("open"),
+  );
+  discardButton.addEventListener("click", () => {
+    discardDialog.removeAttribute("open");
+    showOpenDialog();
+  });
+
+  function onKeydown(event: KeyboardEvent): void {
+    handleAppShortcutKeydown(event, appShortcutManager, {
+      onSaveExport: () => void save(),
+      onUndo: () => {
+        undoRedo.undo();
+        afterEdit();
+        showFields();
+      },
+      onRedo: () => {
+        undoRedo.redo();
+        afterEdit();
+        showFields();
+      },
+    });
+  }
+  document.addEventListener("keydown", onKeydown);
+  stops.push(() => document.removeEventListener("keydown", onKeydown));
+
+  function onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (hasUnsavedScreenpackChanges()) {
+      event.preventDefault();
+    }
+  }
+  window.addEventListener("beforeunload", onBeforeUnload);
+  stops.push(() => window.removeEventListener("beforeunload", onBeforeUnload));
+
+  stops.push(onLocaleChange(translate));
+  stops.push(onScreenpackDocumentChange(showFileState));
+
+  function showScreenpack(): void {
+    const doc = getScreenpackDocument();
+    if (doc === null) return;
+    notice.replaceChildren();
+    commandStack.clear();
+    selected = null;
+    screen = SCREEN_NAMES[0];
+    void loadDefaultPack(options.bridgeOptions).then((pack) => {
+      defaultReady = true;
+      assets = new AssetStore({
+        own: () => currentFiles(),
+        ownFonts: () => getScreenpackDocument()?.model.fonts ?? {},
+        defaults: pack.files,
+        defaultFonts: pack.fonts,
+      });
+      preview.setScreen(screen);
+    });
+    translate();
+    undoRedo.refresh();
+  }
+
+  currentDispose = () => {
+    for (const stop of stops) stop();
+    shortcutsPanel.manager = undefined;
+  };
+  translate();
+  notifyScreenpackDocumentChanged();
+  return {
+    showScreenpack,
+    dispose() {
+      currentDispose?.();
+      currentDispose = undefined;
+    },
+  };
+}

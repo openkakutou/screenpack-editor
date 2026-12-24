@@ -1,0 +1,143 @@
+{
+  "actions": {
+    "redo": "Rétablir",
+    "save": "Enregistrer",
+    "undo": "Annuler"
+  },
+  "anchors": {
+    "bottom": "En bas",
+    "bottomLeft": "En bas à gauche",
+    "bottomRight": "En bas à droite",
+    "center": "Au centre",
+    "left": "À gauche",
+    "right": "À droite",
+    "top": "En haut",
+    "topLeft": "En haut à gauche",
+    "topRight": "En haut à droite"
+  },
+  "app": {
+    "languageLabel": "Langue"
+  },
+  "errors": {
+    "designTokensFailedBody": "La feuille de style du système de design ne s'est pas chargée. Rechargez la page ; si cela continue, merci de le signaler.",
+    "designTokensFailedHeading": "{{title}} ne s’est pas chargé"
+  },
+  "fields": {
+    "anchor": "Accroché à",
+    "borrowedScreen": "Cet écran vient du screenpack par défaut : il ne peut pas encore être modifié ici.",
+    "followsOther": "Suit l'autre côté",
+    "height": "Hauteur",
+    "image": "Image",
+    "none": "Choisissez une partie sur l'image ou dans la liste pour voir ses champs.",
+    "notInFile": "Cette partie n'est pas dans les fichiers du screenpack : le jeu la prend dans le screenpack par défaut. La copier dans le screenpack viendra dans une prochaine version.",
+    "offsetX": "Vers la droite",
+    "offsetY": "Vers le bas",
+    "pivot": "Tenu par",
+    "pivotSame": "Comme là où elle est accrochée",
+    "style": "Style de texte",
+    "text": "Texte",
+    "width": "Largeur"
+  },
+  "input": {
+    "dropHint": "…ou glissez-le ici",
+    "empty": "Ce dossier est vide.",
+    "folderLabel": "Ouvrir un dossier de screenpack (celui qui contient screenpack.json)",
+    "noScreenpack": "Pas de screenpack.json dans ce dossier. Un screenpack est un dossier avec un screenpack.json à sa racine.",
+    "or": "ou",
+    "readError": "Un fichier n'a pas pu être lu : {{message}}",
+    "reading": "Lecture du screenpack…",
+    "refused": "Ce screenpack ne peut pas être ouvert :",
+    "several": "Ce dossier contient plusieurs screenpacks : {{roots}}. Ouvrez-en un seul.",
+    "startDefault": "Partir du screenpack par défaut du jeu"
+  },
+  "launchScreen": {
+    "gist": "Vous avez les douze écrans, l'image de chacun, et les champs de la partie choisie.",
+    "intro": "Changez l'apparence des écrans du jeu et enregistrez votre screenpack sans perdre un commentaire : voyez chaque écran comme le jeu le dessine, déplacez ses parties, et toutes les autres lignes des fichiers restent telles quelles."
+  },
+  "parts": {
+    "arrows": "Flèches",
+    "background": "Arrière-plan",
+    "controls": "Commandes",
+    "countdown": "Compte à rebours",
+    "cursor": "Curseur",
+    "demo": "Démo",
+    "dim": "Assombrissement",
+    "foreground": "Avant-plan",
+    "grid": "Grille",
+    "hint": "Aide",
+    "left": "Gauche",
+    "list": "Liste",
+    "logo": "Logo",
+    "menu": "Menu",
+    "message": "Message",
+    "name": "Nom",
+    "p1": "Joueur 1",
+    "p2": "Joueur 2",
+    "portrait": "Portrait",
+    "pressStart": "Appuyez sur start",
+    "preview": "Aperçu",
+    "right": "Droite",
+    "score": "Score",
+    "scrollbar": "Barre de défilement",
+    "stage": "Décor",
+    "teamMenu": "Menu d'équipe",
+    "title": "Titre",
+    "version": "Version",
+    "winner": "Vainqueur"
+  },
+  "problems": {
+    "more": "et {{count}} de plus"
+  },
+  "save": {
+    "refused": "Le screenpack n'a pas été enregistré, car ce que vous avez changé ne se chargerait pas :",
+    "removed": "À supprimer à la main : {{files}}",
+    "saved": "{{count}} fichier(s) enregistré(s) : {{files}}",
+    "unchanged": "Rien n'a changé : rien à enregistrer.",
+    "writeError": "Les fichiers n'ont pas pu être écrits : {{message}}"
+  },
+  "screens": {
+    "characterSelect": "Choix du personnage",
+    "continue": "Continuer",
+    "error": "Écran d'erreur",
+    "fromDefault": "Défaut",
+    "matchSetup": "Réglages du match",
+    "moveList": "Liste des coups",
+    "options": "Options",
+    "own": "Propre",
+    "pause": "Menu pause",
+    "results": "Résultats",
+    "stageSelect": "Choix du décor",
+    "title": "Écran titre",
+    "versus": "Écran de versus",
+    "victory": "Victoire"
+  },
+  "shell": {
+    "borrowed": "Cet écran vient du screenpack par défaut : vous le voyez comme le jeu le dessine, mais il ne peut pas encore être modifié ici.",
+    "discard": {
+      "discard": "Abandonner et ouvrir",
+      "heading": "Abandonner vos changements ?",
+      "keep": "Continuer à modifier",
+      "text": "Ce screenpack a des changements non enregistrés. En ouvrir un autre les perd."
+    },
+    "drawFailed": "L'image n'a pas pu être dessinée : {{error}}",
+    "fields": "Champs",
+    "noParts": "Rien sur cet écran pour l'instant.",
+    "openAnother": "Ouvrir un autre screenpack…",
+    "openHeading": "Ouvrir un autre screenpack",
+    "parts": "Parties de cet écran",
+    "picture": "Image",
+    "pictureLabel": "Image de l'écran : Tab choisit une partie, les flèches la déplacent",
+    "screens": "Écrans",
+    "selection": "{{part}} : {{x}} vers la droite, {{y}} vers le bas",
+    "shortcuts": "Raccourcis",
+    "shortcutsHeading": "Raccourcis clavier",
+    "unsaved": "Changements non enregistrés"
+  },
+  "shortcuts": {
+    "arrows": "Flèches : déplacer la partie choisie d'une unité",
+    "escape": "Échap : annuler un glissement en cours, ou ne choisir aucune partie",
+    "sectionLabel": "Raccourcis clavier",
+    "shiftArrows": "Maj + flèches : la déplacer de dix unités",
+    "tab": "Tab, Maj + Tab : choisir la partie suivante ou précédente de l'image"
+  }
+}
