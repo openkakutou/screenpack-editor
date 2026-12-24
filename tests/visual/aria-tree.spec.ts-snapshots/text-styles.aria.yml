@@ -22,9 +22,9 @@
     - option "display" [selected]
   - button "Add…"
   - text: Size (units of the picture's height)
-  - spinbutton "Size (units of the picture's height)": "4.2"
+  - spinbutton "Size (units of the picture's height)": "4.4"
   - text: Colour
-  - textbox "Colour": "#f0ece4"
+  - textbox "Colour": "#ffffff"
   - text: Opacity of the colour
   - slider "Opacity of the colour": "1"
   - text: 1 Alignment

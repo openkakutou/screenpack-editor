@@ -119,6 +119,42 @@ describe("the workspace", () => {
     expect(hasUnsavedScreenpackChanges()).toBe(false);
   });
 
+  it("leaves Ctrl+Z to a kit field being typed in, and undoes the document from anywhere else", async () => {
+    const { root } = await open();
+    (root.querySelector('[data-part="title/logo"]') as HTMLElement).click();
+    const doc = getScreenpackDocument();
+    const logo = findPart(doc?.model ?? ({} as never), "title/logo");
+    const before = [...(logo?.offset as number[])];
+    (root.querySelector(".preview__frame") as HTMLElement).dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "ArrowRight",
+        shiftKey: true,
+        bubbles: true,
+      }),
+    );
+    const moved = [...(logo?.offset as number[])];
+    expect(moved).not.toEqual(before);
+    // The kit keeps its <input> in a shadow root: the event, retargeted, reaches the document as the kit element's.
+    const field = root.querySelector("wuik-text-input") as HTMLElement;
+    const typed = field.shadowRoot?.querySelector("input") as HTMLInputElement;
+    expect(typed).not.toBeNull();
+
+    typed.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "z",
+        ctrlKey: true,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    expect(logo?.offset).toEqual(moved);
+
+    (root.querySelector(".preview__frame") as HTMLElement).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }),
+    );
+    expect(logo?.offset).toEqual(before);
+  });
+
   it("saves only the file of the move, through the writer, and is clean after", async () => {
     const { root, writer } = await open();
     (root.querySelector('[data-part="title/logo"]') as HTMLElement).click();

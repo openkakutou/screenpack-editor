@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `@openkakutou/web-ui-kit` 0.29.1.
+- The picture of each of the twelve screens and the workspace's baselines are those of the default screenpack's new look (slanted red and blue sides, see screenpack's changelog).
 - `@openkakutou/web-ui-kit` 0.29.0: a position, a size, a grid, a gap and a shadow's offset are the kit's `wuik-field-pair` (one name, two boxes); a colour's and an opacity's names are the kit's `show-label`; the language switcher is named by the kit.
 - A part's fields are in folded sections (look, sprite sheet, sprite sheet editor, transition, menu, grid, the elements it holds), none open; where the part is (its anchor, pivot, position and size) is under the picture, next to the part it moves, in the room the picture left.
 - The default screenpack's looks, which every player sees first, are better (see `screenpack`'s changelog); the pictures show it.
@@ -61,6 +63,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The pane titles are one line of text, no box; the screens' parts are listed under their own screen; the side columns are narrower so the picture is wider (864 px at 1440 x 900), and at 1100 px and below the fields go under the picture, which keeps the width of the middle column.
 - The sample content is made up (twenty neutral first names, five stage names): none belongs to a real game.
+
+### Fixed
+
+- Ctrl+Z and Ctrl+Y typed in a field of the kit (a text box, a number box) undo the text of the field, not the document: the shortcut looked at the kit element holding the field instead of the field itself (`event.composedPath()[0]`).
 
 ## [0.1.0] - unreleased
 

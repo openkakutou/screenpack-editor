@@ -158,8 +158,10 @@ test.describe("screenpack editor screens", () => {
 
     await page.keyboard.press("Tab");
     await expect(page.locator(".fields__heading")).toHaveText("Background 1");
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
+    // the title's background holds four elements (ground, grid, a band for each side), then the logo
+    for (let tab = 0; tab < 4; tab += 1) {
+      await page.keyboard.press("Tab");
+    }
     await expect(page.locator(".fields__heading")).toHaveText("Logo");
     await page.keyboard.press("Shift+ArrowDown");
 

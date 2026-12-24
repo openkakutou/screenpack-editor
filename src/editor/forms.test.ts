@@ -724,8 +724,6 @@ describe("the elements a part holds, and the team menu's texts", () => {
 
     expect(getAt(model, [...base, "p1", "title", "offset"])).toEqual([-10, 15]);
     expect(getAt(model, [...base, "p2", "enemyTitle", "style"])).toBe("small");
-    expect(getAt(model, [...base, "p2", "title", "offset"])).toEqual([
-      14, 13.5,
-    ]);
+    expect(getAt(model, [...base, "p2", "title", "offset"])).toEqual([-22, 16]);
   });
 });
