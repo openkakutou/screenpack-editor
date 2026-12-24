@@ -45,7 +45,7 @@ go test ./...
 go build -o screenpack-editor .
 ```
 
-Building needs a C compiler and the platform's GUI libraries (on Debian: `gcc pkg-config libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev`). To build against a sibling checkout of `screenpack`, put a `go.work` in `desktop/` with `use (. ../../screenpack)`; it is not committed. Tagged versions attach the packaged apps to the release (`.github/workflows/desktop.yml`; the Mac apps are built once a day by `desktop-macos.yml`).
+Building needs a C compiler and the platform's GUI libraries (on Debian: `gcc pkg-config libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev`). To build against a sibling checkout of `screenpack`, put a `go.work` in `desktop/` with `use (. ../../screenpack)`; it is not committed. Tagged versions attach the packaged apps to the release (`.github/workflows/desktop.yml`; the Mac apps are built by hand with `desktop-macos.yml`).
 
 ## Documentation
 
