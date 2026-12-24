@@ -1,5 +1,5 @@
-- dialog:
-  - text: Open another screenpack
+- dialog "Open another screenpack":
+  - text: ""
   - button "Open a screenpack folder (the one with screenpack.json in it) …or drag and drop it here":
     - text: ""
     - status

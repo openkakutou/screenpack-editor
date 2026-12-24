@@ -6,6 +6,7 @@ import {
   listControl,
   numberControl,
   opacityControl,
+  pairControl,
   selectControl,
   switchControl,
   textControl,
@@ -187,5 +188,34 @@ describe("the controls", () => {
     expect(
       [...control.querySelectorAll("option")].map((o) => o.textContent),
     ).toEqual(["a.ogg", "sounds/b.ogg", "sounds/old/b.ogg"]);
+  });
+
+  it("pairControl reports both boxes as numbers, to a tenth, and an empty box as null when it may be", () => {
+    const onCommit = vi.fn();
+    const control = pairControl("size", "Size", [100, null], onCommit, {
+      firstLabel: "Width",
+      secondLabel: "Height",
+      nullable: true,
+    });
+
+    change(control, { first: "120.04", second: "" });
+    change(control, { first: "abc", second: "5" });
+
+    expect(control.dataset.field).toBe("size");
+    expect(control.getAttribute("label")).toBe("Size");
+    expect(onCommit.mock.calls).toEqual([[120, null]]);
+  });
+
+  it("pairControl reads an empty box as zero when it may not be empty, and rounds whole numbers", () => {
+    const onCommit = vi.fn();
+    const control = pairControl("grid", "Grid", [10, 3], onCommit, {
+      firstLabel: "Columns",
+      secondLabel: "Rows",
+      integer: true,
+    });
+
+    change(control, { first: "11.6", second: "" });
+
+    expect(onCommit).toHaveBeenCalledWith(12, 0);
   });
 });

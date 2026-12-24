@@ -1,18 +1,12 @@
-- dialog:
-  - text: Keyboard shortcuts
+- dialog "Keyboard shortcuts":
+  - text: ""
   - button "Keyboard Shortcuts" [expanded]
   - text: Save Ctrl+S
   - button "Rebind Save"
-  - button "Swap"
-  - button "Cancel"
   - text: Undo Ctrl+Z
   - button "Rebind Undo"
-  - button "Swap"
-  - button "Cancel"
   - text: Redo Ctrl+Y
   - button "Rebind Redo"
-  - button "Swap"
-  - button "Cancel"
   - status
   - list:
     - listitem: "Tab, Shift + Tab: choose the next or previous part of the picture"

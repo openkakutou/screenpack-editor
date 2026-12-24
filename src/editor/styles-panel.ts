@@ -9,7 +9,7 @@ import {
   fact,
   note,
   numberControl,
-  pairFields,
+  pairControl,
   selectControl,
   switchControl,
   textControl,
@@ -196,19 +196,16 @@ function styleForm(options: StylesPanelOptions, ref: StyleRef): HTMLElement[] {
         String(shadow.color ?? "#00000080"),
         (value) => set("shadow", { ...shadow, color: value }),
       ),
-      numberControl(
-        "shadow.x",
-        t("styles.shadowX", "Shadow across"),
-        offset[0],
-        (value) =>
-          set("shadow", { ...shadow, offset: [value ?? 0, offset[1]] }),
-      ),
-      numberControl(
-        "shadow.y",
-        t("styles.shadowY", "Shadow down"),
-        offset[1],
-        (value) =>
-          set("shadow", { ...shadow, offset: [offset[0], value ?? 0] }),
+      pairControl(
+        "shadow.offset",
+        t("styles.shadowOffset", "Shadow offset"),
+        [offset[0], offset[1]],
+        (across, down) =>
+          set("shadow", { ...shadow, offset: [across ?? 0, down ?? 0] }),
+        {
+          firstLabel: t("styles.shadowX", "Across"),
+          secondLabel: t("styles.shadowY", "Down"),
+        },
       ),
     );
   }
@@ -220,7 +217,7 @@ function styleForm(options: StylesPanelOptions, ref: StyleRef): HTMLElement[] {
       ),
     );
   }
-  return pairFields(fields, "shadow.x", "shadow.y");
+  return fields;
 }
 
 /** A line of text in the style, at the size it has on the picture. */

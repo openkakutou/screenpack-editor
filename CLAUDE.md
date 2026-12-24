@@ -5,7 +5,7 @@
 An editor for an OpenKakutou screenpack (the folder of JSON-with-comments files that says how the game's twelve screens look): open a screenpack folder, or start from the game's default one; see each screen as the game draws it; choose a part (click, list, Tab), move it (drag, arrow keys), resize it where it has a size, change its fields in words; undo and redo; save only the files that changed, comments kept. It adopts the org's shared [`web-ui-kit`](https://github.com/openkakutou/web-ui-kit) design system. Roadmap item `028`.
 
 **Stack:** TypeScript / Vite (static build) / Vitest / Biome / Playwright (visual)
-**Type:** frontend (static site, no backend, no desktop build)
+**Type:** frontend (static site, no backend), with a native Fyne build in `desktop/` (Go, using the `screenpack` library directly; Linux and Windows on pushes and tags, Mac once a day: `.github/workflows/desktop*.yml`, `.vibe/decisions/006`)
 
 ## Project language
 

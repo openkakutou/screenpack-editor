@@ -636,3 +636,65 @@ wuik-list-row wuik-tag {
   background: #14131c;
   image-rendering: pixelated;
 }
+
+/* A folded section of a part's fields: the first open, the others under their titles. */
+.fields__section {
+  border-top: 1px solid var(--wuik-color-border);
+  padding-block: var(--wuik-space-1);
+}
+
+.fields__section > summary {
+  padding-block: var(--wuik-space-1);
+  font-weight: var(--wuik-font-weight-medium);
+  cursor: pointer;
+}
+
+.fields__section-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wuik-space-2);
+  padding-block: var(--wuik-space-1);
+}
+
+/* Under the picture: the chosen part's place, in a row that wraps. */
+.workspace__place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--wuik-space-2) var(--wuik-space-3);
+}
+
+.workspace__place:empty {
+  display: none;
+}
+
+.workspace__place > wuik-select {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+.workspace__place > wuik-field-pair {
+  flex: 0 1 auto;
+}
+
+.preview__handle--along {
+  cursor: ew-resize;
+}
+
+/* The sprite sheet editor: a frame or an animation, its fields in a column, a line under each. */
+.sheet-editor__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wuik-space-2);
+  padding-block: var(--wuik-space-2);
+  border-top: 1px solid var(--wuik-color-border);
+}
+
+.sheet-editor__status {
+  margin: 0;
+  color: var(--wuik-color-text-muted);
+}
+
+.sheet-editor__status:empty {
+  display: none;
+}

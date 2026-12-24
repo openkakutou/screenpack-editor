@@ -1,5 +1,5 @@
-- dialog:
-  - text: Discard your changes?
+- dialog "Discard your changes?":
+  - text: ""
   - paragraph: This screenpack has changes that are not saved. Opening another one loses them.
   - button "Keep editing"
   - button "Discard and open"

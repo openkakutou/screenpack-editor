@@ -3,7 +3,7 @@
   - tab "Fields"
   - tab "Text styles"
   - tab "Sounds" [selected]
-- tabpanel:
+- tabpanel "Sounds":
   - heading "Menu sounds" [level=3]
   - text: Cursor moves
   - combobox "Cursor moves":

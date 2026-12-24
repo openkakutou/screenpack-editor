@@ -163,10 +163,9 @@ test.describe("screenpack editor screens", () => {
     await expect(page.locator(".fields__heading")).toHaveText("Logo");
     await page.keyboard.press("Shift+ArrowDown");
 
-    await expect(page.locator('wuik-text-input[label="Down"]')).toHaveAttribute(
-      "value",
-      "24",
-    );
+    await expect(
+      page.locator('wuik-field-pair[data-field="offset"]'),
+    ).toHaveJSProperty("second", "24");
   });
 
   test("the text styles tab and the sounds tab match their baselines", async ({

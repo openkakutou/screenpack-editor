@@ -15,3 +15,7 @@ blob-report/
 
 # Native desktop build output (desktop/, Fyne)
 desktop/dist/
+
+# A local workspace to build desktop/ against a sibling checkout of the screenpack library
+desktop/go.work
+desktop/go.work.sum

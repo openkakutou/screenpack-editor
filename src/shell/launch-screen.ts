@@ -51,7 +51,6 @@ export function renderLaunchScreen(
   features.className = "launch-screen__features";
 
   function translate(): void {
-    localeSwitcher.setAttribute("label", t("app.languageLabel", "Language"));
     intro.textContent = t(
       "launchScreen.intro",
       "Change how the game's screens look and save your screenpack without losing a comment: see each screen as the game draws it, move its parts, and every other line of the files stays as it was.",

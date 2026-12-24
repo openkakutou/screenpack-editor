@@ -9,8 +9,11 @@ export type ProblemTarget =
   | { tab: "styles"; screen?: ScreenName; styleKey: string; field: string }
   | { tab: "sounds"; field: string };
 
-// The forms name some fields differently from the file: an offset is two boxes, a size two.
-const FORM_FIELD: Record<string, string> = { offset: "offsetX", size: "width" };
+// The forms name some fields differently from the file: the grid's columns and rows are one pair.
+const FORM_FIELD: Record<string, string> = {
+  columns: "gridShape",
+  rows: "gridShape",
+};
 
 function segments(pointer: string): string[] {
   return pointer
@@ -71,10 +74,22 @@ export function locateProblem(
         tab: "fields",
         screen,
         partId: id,
-        field: FORM_FIELD[rest[0]] ?? rest.join("."),
+        field: formField(node, rest),
       };
     }
     break;
   }
   return { tab: "fields", screen, partId: null, field: path.join(".") };
+}
+
+// The key of the form's field for a pointer's rest: a list's index is not a field; the grid's spacing is its cell gap.
+function formField(node: Record<string, unknown>, rest: string[]): string {
+  if (rest[0] === "spacing" && typeof node.columns === "number") {
+    return "cellGap";
+  }
+  const named = FORM_FIELD[rest[0]];
+  if (named !== undefined) {
+    return named;
+  }
+  return rest.filter((step) => !/^\d+$/.test(step)).join(".");
 }

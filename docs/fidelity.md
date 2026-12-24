@@ -2,6 +2,8 @@
 
 The picture is laid out by `screenpack/view`, a port of the game's own layout (`.vibe/decisions/001`). This is what was measured against the game itself, and what was not.
 
+> The measure below was made against the game's build of screenpack v0.14.0, whose default screenpack is the one `tools/fidelity` lays out at that version. The default screenpack of the tree after it has panels, accent bars and a moved team menu (screenpack's changelog) that the game does not draw until it takes the next release: run the tool against a checkout at v0.14.0 to repeat the measure.
+
 ## Method (`tools/fidelity/`)
 
 The game's native build (`game/native/dist/openkakutou-linux-amd64`) runs in the game's own toolchain image under Xvfb at 960 x 720, keys sent with `xdotool`, each screen captured with ImageMagick. Two contents were used: the game's test content (`native/testdata/content`: two fighters with no portrait, one stage) and its reference content (`native/testdata/reference`: Kung Fu Man with portraits, which fights, wins and loses). The same screen is laid out with `view` in the state the capture shows (its entries, cursor, names), painted by a plain rasteriser, and compared: the boxes of the bright ink (text, underlines, the stage select's arrows) and, where nothing the editor does not draw is on the screen, the whole picture. A portrait is not drawn by the editor (it has no character): the areas a portrait covers are painted black in both pictures before the boxes are found.

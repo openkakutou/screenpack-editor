@@ -78,15 +78,18 @@ describe("the workspace", () => {
 
     const fields = root.querySelector(".workspace__fields-body") as HTMLElement;
     expect(fields.querySelector(".fields__heading")?.textContent).toBe("Logo");
+    // Where the part is goes under the picture; what it looks like stays in the column.
+    const place = root.querySelector(".workspace__place") as HTMLElement;
     expect(
-      fields.querySelector('wuik-select[label="Hangs from"]'),
+      place.querySelector('wuik-select[label="Hangs from"]'),
     ).not.toBeNull();
     expect(
-      fields.querySelector('wuik-text-input[label="Across"]'),
+      place.querySelector('wuik-field-pair[data-field="offset"]'),
     ).not.toBeNull();
     expect(
-      fields.querySelector('wuik-text-input[label="Width"]'),
+      place.querySelector('wuik-field-pair[data-field="size"]'),
     ).not.toBeNull();
+    expect(fields.querySelector('details[data-section="look"]')).not.toBeNull();
   });
 
   it("moves the chosen part with the arrow keys, keeps its anchor, and undo puts it back", async () => {

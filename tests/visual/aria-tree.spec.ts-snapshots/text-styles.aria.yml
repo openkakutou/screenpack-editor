@@ -3,8 +3,8 @@
   - tab "Fields"
   - tab "Text styles" [selected]
   - tab "Sounds"
-- tabpanel:
-  - text: Text style
+- tabpanel "Text styles":
+  - text: ""
   - combobox "Text style":
     - option "active" [selected]
     - option "big"
@@ -23,7 +23,9 @@
   - button "Add…"
   - text: Size (units of the picture's height)
   - spinbutton "Size (units of the picture's height)": "4.2"
+  - text: Colour
   - textbox "Colour": "#f0ece4"
+  - text: Opacity of the colour
   - slider "Opacity of the colour": "1"
   - text: 1 Alignment
   - combobox "Alignment":

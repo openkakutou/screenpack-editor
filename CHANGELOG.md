@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The sprite sheet editor (a folded section of any part that shows a sheet): frames cut from the picture by a rectangle, moved, renamed (where they are used too: the sheet's animations and every element that shows them), taken away when nothing shows them, or made from a picture of the computer, which the browser's canvas draws under the sheet's own picture; animations made of frames with a time, whether they loop, their frames and time changed, taken away when nothing shows them. Each is one undo step; a name that cannot be used is said beside the form.
+- A menu laid out in a row is dragged along the row from the same two handles.
+- The team menu's title and opponent title (their place and text style), and the elements a part holds: the grid's cell, empty cell and random cell, the cursors of the select (a player's, the other's, both), a scrollbar's track and thumb, a count's icons, each folded under its name with its look, sprite sheet and transition.
+- The native build, `desktop/` (Fyne, Go): it uses the `screenpack` library directly to open a folder, draw each screen as the game does, move a part with the arrow keys and save only the lines that changed; workflows `desktop.yml` (Linux and Windows) and `desktop-macos.yml` (once a day), as the other editors have them (`.vibe/decisions/006`).
+
+### Changed
+
+- `@openkakutou/web-ui-kit` 0.29.0: a position, a size, a grid, a gap and a shadow's offset are the kit's `wuik-field-pair` (one name, two boxes); a colour's and an opacity's names are the kit's `show-label`; the language switcher is named by the kit.
+- A part's fields are in folded sections (look, sprite sheet, sprite sheet editor, transition, menu, grid, the elements it holds), none open; where the part is (its anchor, pivot, position and size) is under the picture, next to the part it moves, in the room the picture left.
+- The default screenpack's looks, which every player sees first, are better (see `screenpack`'s changelog); the pictures show it.
+
+### Added
+
 - A font added from the computer for a text style (the file goes in the folder, its name in the screenpack's fonts, the style takes it: one step).
 - The frames and animations of a sprite sheet are chosen by thumbnail; a new sprite sheet is made from an image of the computer and named by the person (one frame, the whole picture).
 - A menu's spacing and the entries it shows are dragged on the picture, from two handles at the bottom of its box.

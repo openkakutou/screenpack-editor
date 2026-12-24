@@ -247,11 +247,17 @@ export function renderWorkspaceShell(
   timeSlider.setAttribute("step", "10");
   timeSlider.setAttribute("value", String(REPLAY_MS));
   timeline.append(replayButton, timeSlider);
+  // Also under the picture: where the chosen part is (its anchor, position and size), to type a number
+  // next to the part it moves.
+  const placeHost = document.createElement("div");
+  placeHost.className = "workspace__place";
+  placeHost.setAttribute("role", "group");
   previewPane.append(
     previewHeader,
     controls,
     stage,
     timeline,
+    placeHost,
     stageStatus,
     stageNotes,
   );
@@ -532,6 +538,8 @@ export function renderWorkspaceShell(
       id: selected,
       screen,
       editable: isEditable(screen),
+      placeHost,
+      redraw: showFields,
     });
     renderStylesPanel(stylesBody, {
       ...context,
@@ -707,6 +715,7 @@ export function renderWorkspaceShell(
     previewHeader.textContent = t("shell.picture", "Picture");
     fieldsHeader.textContent = t("shell.fields", "Fields");
     fieldsTab.setAttribute("label", t("shell.tabFields", "Fields"));
+    placeHost.setAttribute("aria-label", t("fields.sectionPlace", "Place"));
     stylesTab.setAttribute("label", t("shell.tabStyles", "Text styles"));
     soundsTab.setAttribute("label", t("shell.tabSounds", "Sounds"));
     openButton.textContent = t("shell.openAnother", "Open another screenpack…");
@@ -726,7 +735,6 @@ export function renderWorkspaceShell(
     );
     keepButton.textContent = t("shell.discard.keep", "Keep editing");
     discardButton.textContent = t("shell.discard.discard", "Discard and open");
-    localeSwitcher.setAttribute("label", t("app.languageLabel", "Language"));
     stage.setAttribute(
       "aria-label",
       t(

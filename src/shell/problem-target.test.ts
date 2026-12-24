@@ -40,10 +40,36 @@ describe("locateProblem", () => {
   it("names the fields the way the form does: offset is the box across, size the width", () => {
     expect(
       locateProblem(problem("screens/title.json", "/logo/offset"), model),
-    ).toMatchObject({ field: "offsetX" });
+    ).toMatchObject({ field: "offset" });
     expect(
       locateProblem(problem("screens/title.json", "/logo/size"), model),
-    ).toMatchObject({ field: "width" });
+    ).toMatchObject({ field: "size" });
+  });
+
+  it("names the grid's pair and its gap, and drops a list's index from the field", () => {
+    const m: Model = {
+      name: "x",
+      fonts: {},
+      screens: {
+        characterSelect: {
+          grid: { anchor: "bottom", columns: 10, rows: 3, spacing: [1, 1] },
+        },
+        title: { logo: { anchor: "top", offset: [0, 1] } },
+      },
+    };
+
+    expect(
+      locateProblem(problem("screens/characterSelect.json", "/grid/rows"), m),
+    ).toMatchObject({ field: "gridShape" });
+    expect(
+      locateProblem(
+        problem("screens/characterSelect.json", "/grid/spacing/0"),
+        m,
+      ),
+    ).toMatchObject({ field: "cellGap" });
+    expect(
+      locateProblem(problem("screens/title.json", "/logo/offset/1"), m),
+    ).toMatchObject({ field: "offset" });
   });
 
   it("goes into a list by index, and into the parts of a side", () => {

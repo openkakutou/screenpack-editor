@@ -305,6 +305,25 @@ describe("a menu on the picture", () => {
     expect(findPart(current, "title/menu")?.visibleEntries).toBe(0);
   });
 
+  it("drags a menu laid out in a row along the row: the spacing from the left handle, the entries from the right", () => {
+    (findPart(current, "title/menu") as Record<string, unknown>).direction =
+      "horizontal";
+    pointer("pointerdown", 400, 250);
+    expect(handles().spacing.classList.contains("preview__handle--along")).toBe(
+      true,
+    );
+
+    pointer("pointerdown", 300, 317, handles().spacing);
+    pointer("pointermove", 327, 317, handles().spacing); // 27 px along the row = 6 units over 7 pitches
+    pointer("pointerup", 327, 317, handles().spacing);
+    pointer("pointerdown", 500, 317, handles().entries);
+    pointer("pointermove", 590, 317, handles().entries); // three pitches along
+    pointer("pointerup", 590, 317, handles().entries);
+
+    expect(findPart(current, "title/menu")?.spacing).toBeGreaterThan(6.5);
+    expect(findPart(current, "title/menu")?.visibleEntries).toBeGreaterThan(0);
+  });
+
   it("leaves the menu alone when Escape cancels the drag", () => {
     pointer("pointerdown", 400, 250);
     const handle = handles().spacing;

@@ -9,6 +9,7 @@ import { openDefaultScreenpack } from "../input/open-screenpack.ts";
 import { getAt } from "../model/edit-path.ts";
 import { screenpackWasmTestOptions as bridgeOptions } from "../wasm/screenpack-wasm-test-options.ts";
 import type { FileMap, Model } from "../wasm/types.ts";
+import { focusField } from "./controls.ts";
 import { renderFieldsPanel } from "./fields-panel.ts";
 import type { FormContext } from "./form-context.ts";
 import { saveCurrentScreenpack } from "./save.ts";
@@ -434,10 +435,10 @@ describe("the character grid, the sort rule and the team menu", () => {
       editable: true,
     });
 
-    expect(root.querySelectorAll(".controls__pair")).not.toHaveLength(0);
-    change(root, "columns", { value: "12" });
-    change(root, "cellHeight", { value: "10.5" });
-    change(root, "gapX", { value: "2" });
+    expect(root.querySelectorAll("wuik-field-pair")).not.toHaveLength(0);
+    change(root, "gridShape", { first: "12", second: "3" });
+    change(root, "cellSize", { first: "9", second: "10.5" });
+    change(root, "cellGap", { first: "2", second: "1" });
 
     expect(
       getAt(model, ["screens", "characterSelect", "grid", "columns"]),
@@ -479,8 +480,8 @@ describe("the character grid, the sort rule and the team menu", () => {
     });
 
     change(root, "p2.hidden", { value: "tag" });
-    change(root, "p1.count.offsetX", { value: "-20" });
-    change(root, "p2.count.countGapX", { value: "4" });
+    change(root, "p1.count.offset", { first: "-20", second: "42" });
+    change(root, "p2.count.countGap", { first: "4", second: "0" });
 
     expect(
       getAt(model, ["screens", "characterSelect", "teamMenu", "p2", "hidden"]),
@@ -560,5 +561,149 @@ describe("the frame or animation of a sprite sheet", () => {
     stack.undo();
     expect(getAt(model, [...node, "animation"])).toBe("pulse");
     expect(stack.canUndo).toBe(false);
+  });
+});
+
+describe("the fields in folded sections", () => {
+  it("has the place first and open, the other sections folded, and none for what a part does not have", () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/logo",
+      screen: "title",
+      editable: true,
+    });
+
+    const sections = [
+      ...root.querySelectorAll<HTMLDetailsElement>("details.fields__section"),
+    ];
+
+    expect(sections.map((s) => s.dataset.section)).toEqual([
+      "place",
+      "look",
+      "sprite",
+      "transition",
+    ]);
+    expect(sections.map((s) => s.open)).toEqual([true, false, false, false]);
+  });
+
+  it("puts the place under the picture when a host is given, and nothing of it in the column", () => {
+    const root = document.createElement("div");
+    const placeHost = document.createElement("div");
+
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/logo",
+      screen: "title",
+      editable: true,
+      placeHost,
+    });
+
+    expect(placeHost.querySelector('[data-field="anchor"]')).not.toBeNull();
+    expect(placeHost.querySelector('[data-field="offset"]')).not.toBeNull();
+    expect(root.querySelector('[data-field="offset"]')).toBeNull();
+    renderFieldsPanel(root, {
+      ...context(),
+      id: null,
+      screen: "title",
+      editable: true,
+      placeHost,
+    });
+    expect(placeHost.childElementCount).toBe(0);
+  });
+
+  it("opens the section of a field a problem names", () => {
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/logo",
+      screen: "title",
+      editable: true,
+    });
+    const fold =
+      root
+        .querySelector('[data-field="transition.in.ms"]')
+        ?.closest("details") ??
+      root.querySelector('[data-section="transition"]');
+    expect(fold).not.toBeNull();
+    expect((fold as HTMLDetailsElement).open).toBe(false);
+
+    focusField(root, "transition.in.kind");
+
+    expect(
+      (root.querySelector('[data-section="transition"]') as HTMLDetailsElement)
+        .open,
+    ).toBe(true);
+    root.remove();
+  });
+});
+
+describe("the elements a part holds, and the team menu's texts", () => {
+  it("edits the grid's cell, empty cell and random cell where they are, each folded under its name", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "characterSelect/grid",
+      screen: "characterSelect",
+      editable: true,
+    });
+
+    const names = [...root.querySelectorAll<HTMLDetailsElement>("details")].map(
+      (d) => d.dataset.section,
+    );
+    change(root, "cell.color", { value: "#00ff00" }, "wuik-color-picker");
+    change(root, "random.text", { value: "??" });
+
+    expect(names).toEqual(
+      expect.arrayContaining(["el.cell", "el.emptyCell", "el.random"]),
+    );
+    expect(
+      getAt(model, ["screens", "characterSelect", "grid", "cell", "color"]),
+    ).toBe("#00ff00");
+    expect(
+      getAt(model, ["screens", "characterSelect", "grid", "random", "text"]),
+    ).toBe("??");
+    expect(Object.keys(await save())).toEqual(["screens/characterSelect.json"]);
+  });
+
+  it("edits the cursors of the select, one for each player and one for both", () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "characterSelect/cursor",
+      screen: "characterSelect",
+      editable: true,
+    });
+
+    change(root, "p2.opacity", { value: 0.4 });
+    change(root, "both.color", { value: "#ff0000" }, "wuik-color-picker"); // the cursor keeps its own opacity
+
+    expect(
+      getAt(model, ["screens", "characterSelect", "cursor", "p2", "opacity"]),
+    ).toBe(0.4);
+    expect(
+      getAt(model, ["screens", "characterSelect", "cursor", "both", "color"]),
+    ).toBe("#ff000040");
+  });
+
+  it("edits where the team menu's title and its opponent title are, and their text style, side by side", () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "characterSelect/teamMenu",
+      screen: "characterSelect",
+      editable: true,
+    });
+    const base = ["screens", "characterSelect", "teamMenu"];
+
+    change(root, "p1.title.offset", { first: "-10", second: "15" });
+    change(root, "p2.enemyTitle.style", { value: "small" });
+
+    expect(getAt(model, [...base, "p1", "title", "offset"])).toEqual([-10, 15]);
+    expect(getAt(model, [...base, "p2", "enemyTitle", "style"])).toBe("small");
+    expect(getAt(model, [...base, "p2", "title", "offset"])).toEqual([
+      14, 13.5,
+    ]);
   });
 });

@@ -158,3 +158,45 @@ export function addFileAndSetMany(
     },
   });
 }
+
+/**
+ * Replaces the bytes of a file of the folder and sets fields of the model as one step (a picture added to a
+ * sprite sheet: the sheet's picture is longer, and a frame points at the new part). The file is written by the
+ * next save; undo puts the old bytes back.
+ */
+export function replaceFileAndSet(
+  stack: CommandStack,
+  model: Model,
+  path: string,
+  bytes: Uint8Array,
+  sets: readonly (readonly [Path, unknown])[],
+  changed: () => void,
+): void {
+  const before = sets.map(([field]) => getAt(model, field));
+  const put = (field: Path, value: unknown): void => {
+    if (value === undefined) removeAt(model, field);
+    else setAt(model, field, value);
+  };
+  let old: Uint8Array | undefined;
+  let wasAdded = false;
+  stack.push({
+    do: () => {
+      const doc = getScreenpackDocument();
+      if (doc === null) return;
+      old = doc.files[path];
+      wasAdded = doc.added.has(path);
+      doc.files = { ...doc.files, [path]: bytes };
+      doc.added.add(path);
+      for (const [field, value] of sets) put(field, value);
+      changed();
+    },
+    undo: () => {
+      const doc = getScreenpackDocument();
+      if (doc === null || old === undefined) return;
+      doc.files = { ...doc.files, [path]: old };
+      if (!wasAdded) doc.added.delete(path);
+      sets.forEach(([field], i) => put(field, before[i]));
+      changed();
+    },
+  });
+}

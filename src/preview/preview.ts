@@ -96,11 +96,19 @@ type Gesture =
       from: [number, number];
     }
   | { kind: "resize"; id: string; startX: number; startY: number; from: Size }
-  | { kind: "spacing"; id: string; startY: number; from: number; rows: number }
+  | {
+      kind: "spacing";
+      id: string;
+      start: number;
+      horizontal: boolean;
+      from: number;
+      rows: number;
+    }
   | {
       kind: "entries";
       id: string;
-      startY: number;
+      start: number;
+      horizontal: boolean;
       from: number;
       shown: number;
       pitchPx: number;
@@ -190,6 +198,9 @@ export function createPreview(context: PreviewContext): PreviewHandle {
       "visibleEntries" in node;
     spacingHandle.hidden = !menu;
     entriesHandle.hidden = !menu;
+    const along = node?.direction === "horizontal";
+    spacingHandle.classList.toggle("preview__handle--along", along);
+    entriesHandle.classList.toggle("preview__handle--along", along);
     if (menu) {
       spacingHandle.style.left = `${part.x * scale}px`;
       spacingHandle.style.top = `${(part.y + part.h) * scale}px`;
@@ -310,12 +321,16 @@ export function createPreview(context: PreviewContext): PreviewHandle {
         typeof part.spacing === "number"
       ) {
         const pitchPx = part.spacing * (canvas.height / 100);
-        const rows = menuRows(box.h, pitchPx);
+        // A menu laid out in a row is dragged along the row.
+        const horizontal = part.direction === "horizontal";
+        const rows = menuRows(horizontal ? box.w : box.h, pitchPx);
+        const start = horizontal ? point.x : point.y;
         if (event.target === spacingHandle) {
           gesture = {
             kind: "spacing",
             id: selected,
-            startY: point.y,
+            start,
+            horizontal,
             from: part.spacing,
             rows,
           };
@@ -324,7 +339,8 @@ export function createPreview(context: PreviewContext): PreviewHandle {
           gesture = {
             kind: "entries",
             id: selected,
-            startY: point.y,
+            start,
+            horizontal,
             from: set,
             shown: set > 0 ? set : rows,
             pitchPx,
@@ -363,8 +379,9 @@ export function createPreview(context: PreviewContext): PreviewHandle {
       return;
     }
     if (gesture.kind === "spacing") {
-      const dyUnits = pixelsToUnits(point.y - gesture.startY, canvas.height);
-      part.spacing = spacingAfterDrag(gesture.from, dyUnits, gesture.rows);
+      const along = gesture.horizontal ? point.x : point.y;
+      const dUnits = pixelsToUnits(along - gesture.start, canvas.height);
+      part.spacing = spacingAfterDrag(gesture.from, dUnits, gesture.rows);
       context.onEdited();
       void refresh();
       return;
@@ -372,7 +389,7 @@ export function createPreview(context: PreviewContext): PreviewHandle {
     if (gesture.kind === "entries") {
       part.visibleEntries = entriesAfterDrag(
         gesture.shown,
-        point.y - gesture.startY,
+        (gesture.horizontal ? point.x : point.y) - gesture.start,
         gesture.pitchPx,
       );
       context.onEdited();

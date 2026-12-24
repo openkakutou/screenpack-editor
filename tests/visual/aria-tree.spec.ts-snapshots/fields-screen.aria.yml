@@ -3,7 +3,7 @@
   - tab "Fields" [selected]
   - tab "Text styles"
   - tab "Sounds"
-- tabpanel:
+- tabpanel "Fields":
   - paragraph: Choose a part on the picture or in the list to see its fields.
   - heading "This screen" [level=3]
   - switch "Demo when idle" [checked]

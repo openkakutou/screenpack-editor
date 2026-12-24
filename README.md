@@ -12,6 +12,7 @@ Available now (0.1.0): open, see, place, save.
 - Choose a part by click, in the list, or with Tab; it is outlined. Move it by drag or arrow keys (1 unit, 10 with Shift): its anchor is kept, its offset is written. Resize it from the corner where it has a size. Its fields are beside, in words. One undo step per gesture.
 - Forms in words for what a creator changes first: text styles (with a sample), colours, opacity, images (from the folder or your computer), sprite frames, menu sounds and music, menus (spacing, entries shown, order, hidden), the title's demo, a screen's transitions.
 - Frames and animations of a sprite sheet chosen by thumbnail, a new sprite sheet from an image, a font from your computer; a menu's spacing and entries dragged on the picture; the character grid, the sort rule and the team menu's count; the transitions of a screen or an element, replayed under the picture.
+- A sprite sheet's frames cut, moved, renamed or made from a picture, and its animations made; the elements a part holds (a grid's cells, the cursors, a scrollbar); the team menu's texts.
 - A screen taken from the default screenpack is made yours with one button; a new screenpack starts from a name.
 - A problem of a save opens the field it is about.
 - Save writes only the files that changed, over the original bytes: comments, spacing, order and line endings stay. Written into the screenpack's folder where the browser allows it, downloaded otherwise.
@@ -33,6 +34,18 @@ npm test            # Vitest
 npm run lint        # Biome
 npm run test:visual # Playwright; see docs/testing.md for the pinned container
 ```
+
+## Desktop build
+
+`desktop/` is a native build (Go, [Fyne](https://fyne.io)) for Linux, Windows and Mac: it opens a screenpack folder, draws each screen as the game does through the `screenpack` library, moves a part with the arrow keys (Shift for ten) and saves only the lines that changed. It does not have the web build's forms.
+
+```sh
+cd desktop
+go test ./...
+go build -o screenpack-editor .
+```
+
+Building needs a C compiler and the platform's GUI libraries (on Debian: `gcc pkg-config libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev`). To build against a sibling checkout of `screenpack`, put a `go.work` in `desktop/` with `use (. ../../screenpack)`; it is not committed. Tagged versions attach the packaged apps to the release (`.github/workflows/desktop.yml`; the Mac apps are built once a day by `desktop-macos.yml`).
 
 ## Documentation
 

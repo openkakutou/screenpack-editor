@@ -11,7 +11,12 @@ import {
   isPlaceable,
   sizeOf,
 } from "../model/parts.ts";
-import { ANCHOR_NAMES, anchorLabel, partLabel } from "../shell/part-labels.ts";
+import {
+  ANCHOR_NAMES,
+  PART_NAMES,
+  anchorLabel,
+  partLabel,
+} from "../shell/part-labels.ts";
 import {
   colourControl,
   fact,
@@ -20,13 +25,14 @@ import {
   note,
   numberControl,
   opacityControl,
-  pairFields,
+  pairControl,
   scopeFields,
   selectControl,
   switchControl,
   textControl,
 } from "./controls.ts";
 import { ACCEPT } from "./files.ts";
+import { foldedSection } from "./folded-section.ts";
 import {
   type FormContext,
   addAndPoint,
@@ -35,10 +41,15 @@ import {
   setValues,
   styleIds,
 } from "./form-context.ts";
+import { renderSheetEditor } from "./sheet-editor.ts";
 import { type Sheet, renderSheetPicker } from "./sheet-picker.ts";
 import { transitionFields } from "./transition-fields.ts";
 
 export interface FieldsPanelOptions extends FormContext {
+  /** The panel's forms changed what it shows (a frame renamed): draw it again. */
+  redraw?: () => void;
+  /** Where the part's place (anchor, pivot, position, size) goes when it is not in the column: under the picture. */
+  placeHost?: HTMLElement;
   /** The chosen part's id, `null` when none is. */
   id: string | null;
   /** The screen shown. */
@@ -53,6 +64,7 @@ export function renderFieldsPanel(
   options: FieldsPanelOptions,
 ): void {
   root.replaceChildren();
+  options.placeHost?.replaceChildren();
   if (options.id === null) {
     root.append(...screenFields(options));
     return;
@@ -91,12 +103,66 @@ export function renderFieldsPanel(
     setValue(options, at(key), value);
   const editable = options.editable;
 
-  if (isPlaceable(part)) {
-    root.append(...placementFields(part, editable, edit));
+  // The fields in folded sections, as stage-editor's element panel: where the part is first, open; what it
+  // looks like, its sprite sheet, its transition, its menu and its grid under it, folded until asked for.
+  const content = contentFields(part, options, editable, at, edit);
+  const section = (
+    key: string,
+    title: string,
+    fields: HTMLElement[],
+    open: boolean,
+  ): void => {
+    if (fields.length === 0) return;
+    const folded = foldedSection(key, title, open, "fields__section");
+    folded.body.append(...fields);
+    root.appendChild(folded.details);
+  };
+  const place = isPlaceable(part) ? placementFields(part, editable, edit) : [];
+  if (options.placeHost !== undefined) {
+    options.placeHost.append(...place);
+  } else {
+    section("place", t("fields.sectionPlace", "Place"), place, true);
   }
-  root.append(...contentFields(part, options, editable, at, edit));
-  root.append(...menuFields(part, options, editable, edit));
-  root.append(...gridFields(part, editable, edit));
+  section("look", t("fields.sectionLook", "Look"), content.look, false);
+  section(
+    "sprite",
+    t("fields.sectionSprite", "Sprite sheet"),
+    content.sprite,
+    false,
+  );
+  if (editable && typeof part.sheet === "string" && part.sheet !== "") {
+    const host = document.createElement("div");
+    renderSheetEditor(host, {
+      ...options,
+      sheetPath: part.sheet,
+      redraw: options.redraw ?? (() => undefined),
+    });
+    section(
+      "sheetEdit",
+      t("fields.sectionSheetEdit", "Edit the sprite sheet"),
+      [host],
+      false,
+    );
+  }
+  section(
+    "transition",
+    t("fields.sectionTransition", "Transition"),
+    content.transition,
+    false,
+  );
+  section(
+    "menu",
+    t("fields.sectionMenu", "Menu"),
+    menuFields(part, options, editable, edit),
+    false,
+  );
+  section(
+    "grid",
+    t("fields.sectionGrid", "Grid"),
+    gridFields(part, editable, edit),
+    false,
+  );
+  elementSections(part, options, editable, base, "", section);
   for (const side of ["p1", "p2"]) {
     const sub = part[side];
     if (
@@ -120,6 +186,45 @@ export function renderFieldsPanel(
           `${side}.`,
         ),
       );
+      if (editable) {
+        for (const textKey of ["title", "enemyTitle"]) {
+          const text = asObject<PartNode>((sub as PartNode)[textKey]);
+          if (text === undefined) continue;
+          const textBase = [...at(side), textKey];
+          const textEdit = (key: string, value: unknown): void =>
+            setValue(options, [...textBase, key], value);
+          const styles = styleIds(options.model, options.screen).map(
+            (id): [string, string] => [id, id],
+          );
+          const fields: HTMLElement[] = [
+            ...(isPlaceable(text) ? placementFields(text, true, textEdit) : []),
+            selectControl(
+              "style",
+              t("fields.style", "Text style"),
+              String(text.style ?? ""),
+              styles,
+              (value) => textEdit("style", value),
+            ),
+          ];
+          section(
+            `${side}.${textKey}`,
+            t(
+              `parts.${textKey}`,
+              textKey === "title" ? "Title" : "Opponent's title",
+            ),
+            scopeFields(fields, `${side}.${textKey}.`),
+            false,
+          );
+        }
+        elementSections(
+          sub as PartNode,
+          options,
+          editable,
+          [...at(side)],
+          `${side}.`,
+          section,
+        );
+      }
       const count = asObject<PartNode>((sub as PartNode).count);
       if (editable && count !== undefined) {
         const heading = document.createElement("h5");
@@ -170,41 +275,40 @@ function placementFields(
       [["", t("fields.pivotSame", "Same as where it hangs from")], ...anchors],
       (value) => edit("pivot", value),
     ),
-    numberControl(
-      "offsetX",
-      t("fields.offsetX", "Across"),
-      offset[0],
-      (value) => edit("offset", [value ?? 0, (part.offset as number[])[1]]),
-    ),
-    numberControl("offsetY", t("fields.offsetY", "Down"), offset[1], (value) =>
-      edit("offset", [(part.offset as number[])[0], value ?? 0]),
+    pairControl(
+      "offset",
+      t("fields.position", "Position"),
+      [offset[0], offset[1]],
+      (across, down) => edit("offset", [across ?? 0, down ?? 0]),
+      {
+        firstLabel: t("fields.offsetX", "Across"),
+        secondLabel: t("fields.offsetY", "Down"),
+      },
     ),
   ];
   const size = sizeOf(part);
   if (size !== null) {
-    const empty = t("fields.followsOther", "Automatic");
     fields.push(
-      numberControl(
-        "width",
-        t("fields.width", "Width"),
-        size[0],
-        (value) => edit("size", [value, (part.size as (number | null)[])[1]]),
-        { placeholder: empty },
-      ),
-      numberControl(
-        "height",
-        t("fields.height", "Height"),
-        size[1],
-        (value) => edit("size", [(part.size as (number | null)[])[0], value]),
-        { placeholder: empty },
+      pairControl(
+        "size",
+        t("fields.size", "Size (empty follows the other side)"),
+        [size[0], size[1]],
+        (width, height) => edit("size", [width, height]),
+        {
+          firstLabel: t("fields.width", "Width"),
+          secondLabel: t("fields.height", "Height"),
+          nullable: true,
+        },
       ),
     );
   }
-  return pairFields(
-    pairFields(fields, "offsetX", "offsetY"),
-    "width",
-    "height",
-  );
+  return fields;
+}
+
+interface Groups {
+  look: HTMLElement[];
+  sprite: HTMLElement[];
+  transition: HTMLElement[];
 }
 
 function contentFields(
@@ -213,8 +317,10 @@ function contentFields(
   editable: boolean,
   at: (key: string) => string[],
   edit: (key: string, value: unknown) => void,
-): HTMLElement[] {
+): Groups {
   const fields: HTMLElement[] = [];
+  const sprite: HTMLElement[] = [];
+  const transition: HTMLElement[] = [];
   const styles = styleIds(options.model, options.screen).map(
     (style): [string, string] => [style, style],
   );
@@ -244,7 +350,7 @@ function contentFields(
     if (typeof part.image === "string" && part.image !== "") {
       fields.push(fact(t("fields.image", "Image"), part.image));
     }
-    return fields;
+    return { look: fields, sprite, transition };
   }
   if (part.type === "image" && typeof part.image === "string") {
     fields.push(
@@ -263,9 +369,9 @@ function contentFields(
   }
   const element = at("").slice(0, -1);
   if (typeof part.sheet === "string" && part.sheet !== "") {
-    fields.push(...sheetFields(part, options, at));
+    sprite.push(...sheetFields(part, options, at));
   } else if (part.type === "image") {
-    fields.push(...newSheetFields(options, element));
+    sprite.push(...newSheetFields(options, element));
   }
   if (part.type === "rect" || part.type === "text") {
     fields.push(
@@ -278,7 +384,7 @@ function contentFields(
     );
   }
   if (part.type !== undefined) {
-    fields.push(...transitionFields(options, element, "transition."));
+    transition.push(...transitionFields(options, element, "transition."));
   }
   if (part.type !== undefined) {
     const opacity = typeof part.opacity === "number" ? part.opacity : null;
@@ -291,7 +397,7 @@ function contentFields(
       ),
     );
   }
-  return fields;
+  return { look: fields, sprite, transition };
 }
 
 // The frame or the animation of a sprite sheet an element shows, chosen by thumbnail among the sheet's own.
@@ -553,55 +659,42 @@ function gridFields(
     Array.isArray(part.cellSize) ? part.cellSize : [0, 0]
   ) as number[];
   const gap = (Array.isArray(part.spacing) ? part.spacing : [0, 0]) as number[];
-  const fields = [
-    numberControl(
-      "columns",
-      t("fields.columns", "Columns"),
-      part.columns,
-      (value) => edit("columns", value ?? 1),
-      { integer: true },
+  return [
+    pairControl(
+      "gridShape",
+      t("fields.gridShape", "Grid"),
+      [part.columns, Number(part.rows ?? 1)],
+      (columns, rows) => {
+        edit("columns", columns ?? 1);
+        edit("rows", rows ?? 1);
+      },
+      {
+        firstLabel: t("fields.columns", "Columns"),
+        secondLabel: t("fields.rows", "Rows"),
+        integer: true,
+      },
     ),
-    numberControl(
-      "rows",
-      t("fields.rows", "Rows"),
-      Number(part.rows ?? 1),
-      (value) => edit("rows", value ?? 1),
-      { integer: true },
+    pairControl(
+      "cellSize",
+      t("fields.cellSize", "Cell size"),
+      [cell[0], cell[1]],
+      (width, height) => edit("cellSize", [width ?? 1, height ?? 1]),
+      {
+        firstLabel: t("fields.width", "Width"),
+        secondLabel: t("fields.height", "Height"),
+      },
     ),
-    numberControl(
-      "cellWidth",
-      t("fields.cellWidth", "Cell width"),
-      cell[0],
-      (value) => edit("cellSize", [value ?? 1, cell[1]]),
-    ),
-    numberControl(
-      "cellHeight",
-      t("fields.cellHeight", "Cell height"),
-      cell[1],
-      (value) => edit("cellSize", [cell[0], value ?? 1]),
-    ),
-    numberControl(
-      "gapX",
-      t("fields.gapX", "Space between cells, across"),
-      gap[0],
-      (value) => edit("spacing", [value ?? 0, gap[1]]),
-    ),
-    numberControl(
-      "gapY",
-      t("fields.gapY", "Space between cells, down"),
-      gap[1],
-      (value) => edit("spacing", [gap[0], value ?? 0]),
+    pairControl(
+      "cellGap",
+      t("fields.cellGap", "Space between cells"),
+      [gap[0], gap[1]],
+      (across, down) => edit("spacing", [across ?? 0, down ?? 0]),
+      {
+        firstLabel: t("fields.offsetX", "Across"),
+        secondLabel: t("fields.offsetY", "Down"),
+      },
     ),
   ];
-  return pairFields(
-    pairFields(
-      pairFields(fields, "columns", "rows"),
-      "cellWidth",
-      "cellHeight",
-    ),
-    "gapX",
-    "gapY",
-  );
 }
 
 // A team menu side's count of fighters: where its icons start and how far apart they are.
@@ -618,29 +711,54 @@ function countFields(
     | null;
   if (gap !== null) {
     fields.push(
-      pairFieldsOf(
-        numberControl(
-          "countGapX",
-          t("fields.countGapX", "Icons apart, across"),
-          gap[0],
-          (value) => edit("spacing", [value ?? 0, gap[1]]),
-        ),
-        numberControl(
-          "countGapY",
-          t("fields.countGapY", "Icons apart, down"),
-          gap[1],
-          (value) => edit("spacing", [gap[0], value ?? 0]),
-        ),
+      pairControl(
+        "countGap",
+        t("fields.countGap", "Icons apart"),
+        [gap[0], gap[1]],
+        (across, down) => edit("spacing", [across ?? 0, down ?? 0]),
+        {
+          firstLabel: t("fields.offsetX", "Across"),
+          secondLabel: t("fields.offsetY", "Down"),
+        },
       ),
     );
   }
   return fields;
 }
 
-function pairFieldsOf(a: HTMLElement, b: HTMLElement): HTMLElement {
-  return pairFields(
-    [a, b],
-    String(a.dataset.field),
-    String(b.dataset.field),
-  )[0];
+// The elements a part holds (a grid's cells, a cursor, a scrollbar's track, an icon): each folded under its name,
+// with what an element has to say about itself (its look, its sprite sheet, its transition). Where they are is
+// the part's business, not theirs.
+function elementSections(
+  part: PartNode,
+  options: FieldsPanelOptions,
+  editable: boolean,
+  base: string[],
+  prefix: string,
+  section: (
+    key: string,
+    title: string,
+    fields: HTMLElement[],
+    open: boolean,
+  ) => void,
+): void {
+  if (!editable) return;
+  for (const [name, value] of Object.entries(part)) {
+    const child = asObject<PartNode>(value);
+    if (child === undefined || typeof child.type !== "string") continue;
+    const childBase = [...base, name];
+    const at = (key: string): string[] => [...childBase, key];
+    const groups = contentFields(child, options, true, at, (key, next) =>
+      setValue(options, at(key), next),
+    );
+    section(
+      `el.${prefix}${name}`,
+      t(`parts.${name}`, PART_NAMES[name] ?? name),
+      scopeFields(
+        [...groups.look, ...groups.sprite, ...groups.transition],
+        `${prefix}${name}.`,
+      ),
+      false,
+    );
+  }
 }

@@ -127,6 +127,7 @@ export function colourControl(
   let alpha = parts.alpha;
   const picker = document.createElement("wuik-color-picker") as ValueElement;
   picker.setAttribute("label", label);
+  picker.setAttribute("show-label", "");
   picker.setAttribute("value", hex);
   picker.addEventListener("wuik-change", (event) => {
     hex = detailValue(event);
@@ -139,6 +140,7 @@ export function colourControl(
     "label",
     t("controls.colourOpacity", "Opacity of the colour"),
   );
+  slider.setAttribute("show-label", "");
   slider.setAttribute("min", "0");
   slider.setAttribute("max", "1");
   slider.setAttribute("step", "0.01");
@@ -147,12 +149,7 @@ export function colourControl(
     alpha = Number(detailValue(event));
     onCommit(joinColour(hex, alpha));
   });
-  // The kit's picker names itself for assistive technology only: the caption is the visible label.
-  const caption = document.createElement("span");
-  caption.className = "fields__fact-name";
-  caption.setAttribute("aria-hidden", "true");
-  caption.textContent = label;
-  wrap.append(caption, picker, slider);
+  wrap.append(picker, slider);
   return wrap;
 }
 
@@ -166,19 +163,16 @@ export function opacityControl(
   const wrap = document.createElement("div");
   wrap.className = "control-colour";
   wrap.dataset.field = key;
-  const caption = document.createElement("span");
-  caption.className = "fields__fact-name";
-  caption.setAttribute("aria-hidden", "true");
-  caption.textContent = label;
   const slider = document.createElement("wuik-slider") as HTMLElement & {
     value: number;
   };
   slider.setAttribute("label", label);
+  slider.setAttribute("show-label", "");
   slider.setAttribute("min", "0");
   slider.setAttribute("max", "1");
   slider.setAttribute("step", "0.05");
   slider.setAttribute("value", String(value ?? 1));
-  wrap.append(caption, slider);
+  wrap.append(slider);
   // The slider's change bubbles: the wrapper listens, so the control is one element to the form.
   wrap.addEventListener("wuik-change", (event) => {
     const next = Number(detailValue(event));
@@ -283,6 +277,11 @@ export function focusField(root: ParentNode, key: string): boolean {
   if (field === null) {
     return false;
   }
+  // A field in a folded section is opened to: the focus must land where it can be seen.
+  const fold = field.closest("details");
+  if (fold !== null) {
+    fold.open = true;
+  }
   const inner = field.querySelector<HTMLElement>(
     "input, select, button, [tabindex]",
   );
@@ -292,31 +291,59 @@ export function focusField(root: ParentNode, key: string): boolean {
   return true;
 }
 
-/** Two controls in one row (a position's two boxes, a size's): each takes half. */
-export function pair(first: HTMLElement, second: HTMLElement): HTMLElement {
-  const row = document.createElement("div");
-  row.className = "controls__pair";
-  row.append(first, second);
-  return row;
+export interface PairOptions {
+  firstLabel: string;
+  secondLabel: string;
+  /** Whole numbers only. */
+  integer?: boolean;
+  /** An empty box is `null` (a side that follows the other) rather than 0. */
+  nullable?: boolean;
 }
 
-/** Puts the two controls of a list that carry these field keys in one row, where the first stood. */
-export function pairFields(
-  fields: HTMLElement[],
-  first: string,
-  second: string,
-): HTMLElement[] {
-  const a = fields.find((field) => field.dataset.field === first);
-  const b = fields.find((field) => field.dataset.field === second);
-  if (a === undefined || b === undefined) {
-    return fields;
+function parseBox(
+  text: string,
+  options: PairOptions,
+): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === "") {
+    return options.nullable ? null : 0;
   }
-  const row = pair(a, b);
-  return fields.flatMap((field) => {
-    if (field === a) return [row];
-    if (field === b) return [];
-    return [field];
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed)) {
+    return undefined;
+  }
+  return options.integer ? Math.round(parsed) : roundUnits(parsed);
+}
+
+/** Two numbers on one row with one name, the kit's `wuik-field-pair` (a position, a size, a count of columns and rows). */
+export function pairControl(
+  key: string,
+  label: string,
+  values: readonly [number | null, number | null],
+  onCommit: (first: number | null, second: number | null) => void,
+  options: PairOptions,
+): HTMLElement {
+  const field = document.createElement("wuik-field-pair") as HTMLElement & {
+    first: string;
+    second: string;
+  };
+  field.dataset.field = key;
+  field.setAttribute("label", label);
+  field.setAttribute("first-label", options.firstLabel);
+  field.setAttribute("second-label", options.secondLabel);
+  field.setAttribute("step", options.integer ? "1" : "0.1");
+  field.first = values[0] === null ? "" : String(values[0]);
+  field.second = values[1] === null ? "" : String(values[1]);
+  field.addEventListener("wuik-change", (event) => {
+    const detail = (event as CustomEvent<{ first: string; second: string }>)
+      .detail;
+    const first = parseBox(detail.first, options);
+    const second = parseBox(detail.second, options);
+    if (first !== undefined && second !== undefined) {
+      onCommit(first, second);
+    }
   });
+  return field;
 }
 
 /** Prefixes the field keys of controls, for a form that holds the same fields twice (one team menu per side). */
