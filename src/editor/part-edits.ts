@@ -3,6 +3,7 @@
 // follows the pointer; when it ends, `commit*` records it as one step, whose `do` puts the end
 // value, and whose `undo` puts back the start.
 import type { CommandStack } from "@openkakutou/web-ui-kit";
+import { type Path, removeAt, setAt } from "../model/edit-path.ts";
 import {
   type Size,
   findPart,
@@ -138,6 +139,37 @@ export function commitValue(
   };
   stack.push({
     coalesceKey: `field:${id}:${key}`,
+    do: () => put(to),
+    undo: () => put(from),
+  });
+}
+
+/**
+ * Sets a value of the model by its path (a text style's size, a sound's file) as a step; `undefined`
+ * removes the key. `from` is what was there, `undefined` when nothing was. The edits of one value
+ * that follow each other closely join into one step.
+ */
+export function commitAt(
+  stack: CommandStack,
+  model: Model,
+  path: Path,
+  from: unknown,
+  to: unknown,
+  changed: () => void,
+): void {
+  if (JSON.stringify(from) === JSON.stringify(to)) {
+    return;
+  }
+  const put = (value: unknown): void => {
+    if (value === undefined) {
+      removeAt(model, path);
+    } else {
+      setAt(model, path, value);
+    }
+    changed();
+  };
+  stack.push({
+    coalesceKey: `at:${path.join("/")}`,
     do: () => put(to),
     undo: () => put(from),
   });

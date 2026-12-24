@@ -5,12 +5,14 @@ import {
   defaultScreenpackFiles,
   loadScreenpack,
 } from "../wasm/screenpack-bridge.ts";
-import type { FileMap } from "../wasm/types.ts";
+import type { FileMap, Model } from "../wasm/types.ts";
 
 export interface DefaultPack {
   files: FileMap;
   /** Its fonts: id to file path. */
   fonts: Record<string, string>;
+  /** Its model, which a screen taken from it is copied from. */
+  model: Model;
 }
 
 let cached: Promise<DefaultPack> | null = null;
@@ -28,7 +30,11 @@ export function loadDefaultPack(
       if (!loaded.ok) {
         throw new Error(loaded.error);
       }
-      return { files: files.files, fonts: loaded.model.fonts };
+      return {
+        files: files.files,
+        fonts: loaded.model.fonts,
+        model: loaded.model,
+      };
     })().catch((error: unknown) => {
       cached = null;
       throw error;

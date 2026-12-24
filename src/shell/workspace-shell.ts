@@ -8,7 +8,10 @@ import {
   notifyScreenpackDocumentChanged,
   onScreenpackDocumentChange,
 } from "../document/screenpack-document-store.ts";
+import { focusField } from "../editor/controls.ts";
 import { renderFieldsPanel } from "../editor/fields-panel.ts";
+import type { FormContext } from "../editor/form-context.ts";
+import { makeScreenMine } from "../editor/make-mine.ts";
 import {
   type FileWriter,
   type SaveOutcome,
@@ -16,6 +19,11 @@ import {
   pageWriter,
   saveCurrentScreenpack,
 } from "../editor/save.ts";
+import { renderSoundsPanel } from "../editor/sounds-panel.ts";
+import {
+  type StylesPanelView,
+  renderStylesPanel,
+} from "../editor/styles-panel.ts";
 import {
   type UndoRedoControlsHandle,
   renderUndoRedoControls,
@@ -37,13 +45,19 @@ import type {
 import {
   type DrawPart,
   type FileMap,
+  type Model,
   SCREEN_NAMES,
   type ScreenName,
 } from "../wasm/types.ts";
-import { loadDefaultPack, pictureFiles } from "./default-pack.ts";
+import {
+  type DefaultPack,
+  loadDefaultPack,
+  pictureFiles,
+} from "./default-pack.ts";
 import { APP_TITLE } from "./launch-screen.ts";
 import { partLabel, screenTitle } from "./part-labels.ts";
-import { renderProblems } from "./problems-list.ts";
+import { locateProblem } from "./problem-target.ts";
+import { type ProblemActions, renderProblems } from "./problems-list.ts";
 import { createThemeSwitch } from "./theme.ts";
 
 export interface WorkspaceShellOptions {
@@ -213,7 +227,27 @@ export function renderWorkspaceShell(
   const fieldsHeader = heading();
   const fieldsBody = document.createElement("div");
   fieldsBody.className = "workspace__fields-body";
-  fieldsPane.append(fieldsHeader, fieldsBody);
+  const stylesBody = document.createElement("div");
+  stylesBody.className = "workspace__fields-body";
+  const soundsBody = document.createElement("div");
+  soundsBody.className = "workspace__fields-body";
+  // The right column has three tabs: the fields of the chosen part (or the screen), the text styles,
+  // and the sounds. Each is a form of the same kind.
+  const sideTabs = document.createElement("wuik-tabs") as HTMLElement & {
+    select(index: number): void;
+  };
+  sideTabs.className = "workspace__side-tabs";
+  const fieldsTab = document.createElement("wuik-tab-panel");
+  fieldsTab.className = "workspace__tab";
+  fieldsTab.appendChild(fieldsBody);
+  const stylesTab = document.createElement("wuik-tab-panel");
+  stylesTab.className = "workspace__tab";
+  stylesTab.appendChild(stylesBody);
+  const soundsTab = document.createElement("wuik-tab-panel");
+  soundsTab.className = "workspace__tab";
+  soundsTab.appendChild(soundsBody);
+  sideTabs.append(fieldsTab, stylesTab, soundsTab);
+  fieldsPane.append(fieldsHeader, sideTabs);
 
   main.append(listPane, previewPane, fieldsPane);
   const notice = document.createElement("div");
@@ -286,6 +320,39 @@ export function renderWorkspaceShell(
     return assetFiles;
   }
 
+  let defaultPack: DefaultPack | null = null;
+
+  // A problem the library reports opens the screen, the part and the field it is about.
+  const problemActions: ProblemActions = {
+    canOpen(problem) {
+      const doc = getScreenpackDocument();
+      return doc !== null && locateProblem(problem, doc.model) !== null;
+    },
+    open(problem) {
+      const doc = getScreenpackDocument();
+      const target = doc === null ? null : locateProblem(problem, doc.model);
+      if (target === null) return;
+      if (target.tab === "fields") {
+        if (target.screen !== screen) chooseScreen(target.screen);
+        preview.select(target.partId);
+        sideTabs.select(0);
+        showFields();
+        focusField(fieldsBody, target.field);
+      } else if (target.tab === "styles") {
+        if (target.screen !== undefined && target.screen !== screen)
+          chooseScreen(target.screen);
+        stylesView.chosen = target.styleKey;
+        sideTabs.select(1);
+        showFields();
+        focusField(stylesBody, target.field);
+      } else {
+        sideTabs.select(2);
+        showFields();
+        focusField(soundsBody, target.field);
+      }
+    },
+  };
+
   const preview: PreviewHandle = createPreview({
     current() {
       const doc = getScreenpackDocument();
@@ -318,7 +385,7 @@ export function renderWorkspaceShell(
       );
       notice.appendChild(text);
       const list = document.createElement("div");
-      renderProblems(list, problems);
+      renderProblems(list, problems, problemActions);
       notice.appendChild(list);
     },
     bridgeOptions: options.bridgeOptions,
@@ -394,17 +461,59 @@ export function renderWorkspaceShell(
     }
   }
 
+  function formContext(model: Model): FormContext {
+    return {
+      model,
+      stack: commandStack,
+      onEdited: afterEdit,
+      files: () => getScreenpackDocument()?.files ?? {},
+    };
+  }
+
+  const stylesView: StylesPanelView = { chosen: null };
+
   function showFields(): void {
     const doc = getScreenpackDocument();
     if (doc === null) return;
+    const context = formContext(doc.model);
     renderFieldsPanel(fieldsBody, {
-      model: doc.model,
+      ...context,
       id: selected,
+      screen,
       editable: isEditable(screen),
-      stack: commandStack,
-      onEdited: afterEdit,
     });
+    renderStylesPanel(stylesBody, {
+      ...context,
+      screen,
+      view: stylesView,
+      family: (fontId) => assets?.loadedFamily(0, fontId),
+      unitPx: () => preview.element.clientHeight / 100,
+      ensureFont: (fontId) => {
+        void assets?.ensureFont(0, fontId).then((loaded) => {
+          if (loaded) showFields();
+        });
+      },
+      redraw: showFields,
+    });
+    renderSoundsPanel(soundsBody, context);
   }
+
+  // A switch changes which fields a form has: draw the forms again, the focus kept where it was.
+  function showFieldsKeepingFocus(): void {
+    const active = document.activeElement?.closest(
+      "[data-field]",
+    ) as HTMLElement | null;
+    const key = active?.dataset.field;
+    showFields();
+    if (key !== undefined) {
+      focusField(fieldsPane, key);
+    }
+  }
+  fieldsPane.addEventListener("wuik-change", (event) => {
+    if ((event.target as HTMLElement).tagName === "WUIK-SWITCH") {
+      queueMicrotask(showFieldsKeepingFocus);
+    }
+  });
 
   function describeSelection(): void {
     const doc = getScreenpackDocument();
@@ -493,18 +602,51 @@ export function renderWorkspaceShell(
   });
 
   function showStageNotes(): void {
-    stageNotes.textContent = isEditable(screen)
-      ? ""
-      : t(
-          "shell.borrowed",
-          "This screen comes from the default screenpack: you see it as the game draws it, but it cannot be changed here yet.",
-        );
+    stageNotes.replaceChildren();
+    if (isEditable(screen)) return;
+    const text = document.createElement("p");
+    text.textContent = t(
+      "shell.borrowed",
+      "This screen comes from the default screenpack: you see it as the game draws it. Make it yours to change it.",
+    );
+    const button = textButton(
+      "secondary",
+      "make-mine",
+      t("shell.makeMine", "Make this screen mine"),
+    );
+    button.addEventListener("click", () => {
+      if (defaultPack === null) return;
+      const copied = makeScreenMine(commandStack, screen, defaultPack, () => {
+        afterEdit();
+        showScreens();
+        showStageNotes();
+        showFields();
+      });
+      notice.replaceChildren();
+      const done = document.createElement("p");
+      done.textContent = t(
+        "shell.madeMine",
+        "{{screen}} is now the screenpack's own. Files copied with it: {{files}}",
+        {
+          screen: screenTitle(screen),
+          files:
+            copied.length === 0
+              ? t("shell.noFiles", "none")
+              : copied.join(", "),
+        },
+      );
+      notice.appendChild(done);
+    });
+    stageNotes.append(text, button);
   }
 
   function translate(): void {
     screensHeader.textContent = t("shell.screens", "Screens");
     previewHeader.textContent = t("shell.picture", "Picture");
     fieldsHeader.textContent = t("shell.fields", "Fields");
+    fieldsTab.setAttribute("label", t("shell.tabFields", "Fields"));
+    stylesTab.setAttribute("label", t("shell.tabStyles", "Text styles"));
+    soundsTab.setAttribute("label", t("shell.tabSounds", "Sounds"));
     openButton.textContent = t("shell.openAnother", "Open another screenpack…");
     shortcutsButton.textContent = t("shell.shortcuts", "Shortcuts");
     shortcutsHeading.textContent = t(
@@ -601,7 +743,7 @@ export function renderWorkspaceShell(
         );
         notice.appendChild(text);
         const list = document.createElement("div");
-        renderProblems(list, outcome.problems);
+        renderProblems(list, outcome.problems, problemActions);
         notice.appendChild(list);
         return;
       }
@@ -681,6 +823,7 @@ export function renderWorkspaceShell(
     selected = null;
     screen = SCREEN_NAMES[0];
     void loadDefaultPack(options.bridgeOptions).then((pack) => {
+      defaultPack = pack;
       defaultReady = true;
       assets = new AssetStore({
         own: () => currentFiles(),

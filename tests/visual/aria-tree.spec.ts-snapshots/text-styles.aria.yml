@@ -1,0 +1,39 @@
+- heading "Fields" [level=2]
+- tablist:
+  - tab "Fields"
+  - tab "Text styles" [selected]
+  - tab "Sounds"
+- tabpanel:
+  - text: Text style
+  - combobox "Text style":
+    - option "active" [selected]
+    - option "big"
+    - option "default"
+    - option "disabled"
+    - option "entry"
+    - option "heading"
+    - option "hint"
+    - option "name"
+    - option "small"
+    - option "value"
+  - text: The quick brown fox Font
+  - combobox "Font":
+    - option "body"
+    - option "display" [selected]
+  - text: Size (units of the picture's height)
+  - spinbutton "Size (units of the picture's height)": "4.2"
+  - textbox "Colour": "#f0ece4"
+  - slider "Opacity of the colour": "1"
+  - text: 1 Alignment
+  - combobox "Alignment":
+    - option "Left"
+    - option "Centre" [selected]
+    - option "Right"
+  - switch "Capital letters"
+  - text: Capital letters
+  - switch "Outline"
+  - text: Outline
+  - switch "Shadow"
+  - text: Shadow Name of a new style
+  - textbox "Name of a new style"
+  - button "Add a style"

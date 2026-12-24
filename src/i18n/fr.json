@@ -18,30 +18,71 @@
   "app": {
     "languageLabel": "Langue"
   },
+  "controls": {
+    "addFile": "Ajouter depuis votre ordinateur…",
+    "colourOpacity": "Opacité de la couleur"
+  },
+  "directions": {
+    "horizontal": "Horizontale",
+    "vertical": "Verticale"
+  },
+  "effects": {
+    "fade": "Fondu",
+    "none": "Aucun",
+    "scale": "Échelle",
+    "slide": "Glissement"
+  },
   "errors": {
     "designTokensFailedBody": "La feuille de style du système de design ne s'est pas chargée. Rechargez la page ; si cela continue, merci de le signaler.",
     "designTokensFailedHeading": "{{title}} ne s’est pas chargé"
   },
   "fields": {
+    "activeStyle": "Style de l'entrée choisie",
     "anchor": "Accroché à",
+    "animation": "Animation",
     "borrowedScreen": "Cet écran vient du screenpack par défaut : il ne peut pas encore être modifié ici.",
+    "colour": "Couleur",
+    "demoEnabled": "Démo à l'inactivité",
+    "demoFight": "Durée d'un combat de démo (ms)",
+    "demoIdle": "Inactivité avant la démo (ms)",
+    "demoLifebar": "Afficher la barre de vie dans la démo",
+    "direction": "Direction",
+    "disabledStyle": "Style d'une entrée désactivée",
+    "entryStyle": "Style d'une entrée",
+    "flaggedStyle": "Style d'une entrée signalée",
     "followsOther": "Suit l'autre côté",
+    "frame": "Image",
     "height": "Hauteur",
+    "hidden": "Entrées cachées",
     "image": "Image",
     "none": "Choisissez une partie sur l'image ou dans la liste pour voir ses champs.",
     "notInFile": "Cette partie n'est pas dans les fichiers du screenpack : le jeu la prend dans le screenpack par défaut. La copier dans le screenpack viendra dans une prochaine version.",
+    "nothing": "Aucun",
     "offsetX": "Vers la droite",
     "offsetY": "Vers le bas",
+    "opacity": "Opacité",
+    "order": "Entrées placées en premier, dans l’ordre",
     "pivot": "Tenu par",
     "pivotSame": "Comme là où elle est accrochée",
+    "screenHeading": "Cet écran",
+    "sheet": "Planche de sprites",
+    "spacing": "Espace entre les entrées",
     "style": "Style de texte",
     "text": "Texte",
+    "transitionIn": "Apparition : effet",
+    "transitionMs": "Durée (ms)",
+    "transitionOut": "Départ : effet",
+    "valueStyle": "Style d'une valeur",
+    "visibleEntries": "Entrées visibles à la fois",
     "width": "Largeur"
   },
   "input": {
+    "create": "Le créer",
     "dropHint": "…ou glissez-le ici",
     "empty": "Ce dossier est vide.",
     "folderLabel": "Ouvrir un dossier de screenpack (celui qui contient screenpack.json)",
+    "newName": "Ou nommez un nouveau screenpack, fait à partir de celui par défaut",
+    "noName": "Donnez d'abord un nom au nouveau screenpack.",
     "noScreenpack": "Pas de screenpack.json dans ce dossier. Un screenpack est un dossier avec un screenpack.json à sa racine.",
     "or": "ou",
     "readError": "Un fichier n'a pas pu être lu : {{message}}",
@@ -86,7 +127,8 @@
     "winner": "Vainqueur"
   },
   "problems": {
-    "more": "et {{count}} de plus"
+    "more": "et {{count}} de plus",
+    "open": "Montrer le champ"
   },
   "save": {
     "refused": "Le screenpack n'a pas été enregistré, car ce que vous avez changé ne se chargerait pas :",
@@ -113,7 +155,7 @@
   },
   "shell": {
     "aspect": "Forme de l'image",
-    "borrowed": "Cet écran vient du screenpack par défaut : vous le voyez comme le jeu le dessine, mais il ne peut pas encore être modifié ici.",
+    "borrowed": "Cet écran vient du screenpack par défaut : vous le voyez comme le jeu le dessine. Faites-en le vôtre pour le changer.",
     "discard": {
       "discard": "Abandonner et ouvrir",
       "heading": "Abandonner vos changements ?",
@@ -122,6 +164,9 @@
     },
     "drawFailed": "L'image n'a pas pu être dessinée : {{error}}",
     "fields": "Champs",
+    "madeMine": "{{screen}} est maintenant celui du screenpack. Fichiers copiés avec lui : {{files}}",
+    "makeMine": "Faire de cet écran le mien",
+    "noFiles": "aucun",
     "openAnother": "Ouvrir un autre screenpack…",
     "openHeading": "Ouvrir un autre screenpack",
     "picture": "Image",
@@ -131,13 +176,16 @@
     "shortcuts": "Raccourcis",
     "shortcutsHeading": "Raccourcis clavier",
     "state": {
-      "title": "Phase",
-      "select": "Joueurs",
       "menu": "Menu",
-      "pressStart": "Appuyez sur start",
       "onePlayer": "Un joueur",
+      "pressStart": "Appuyez sur start",
+      "select": "Joueurs",
+      "title": "Phase",
       "twoPlayers": "Deux joueurs"
     },
+    "tabFields": "Champs",
+    "tabSounds": "Sons",
+    "tabStyles": "Styles de texte",
     "unsaved": "Changements non enregistrés"
   },
   "shortcuts": {
@@ -146,5 +194,46 @@
     "sectionLabel": "Raccourcis clavier",
     "shiftArrows": "Maj + flèches : la déplacer de dix unités",
     "tab": "Tab, Maj + Tab : choisir la partie suivante ou précédente de l'image"
+  },
+  "sounds": {
+    "heading": "Sons des menus",
+    "loopStart": "La boucle recommence à (ms)",
+    "musicFile": "Fichier de musique",
+    "musicHeading": "Musique des menus",
+    "name": {
+      "cancel": "Choix annulé",
+      "confirm": "Choix confirmé",
+      "error": "Erreur",
+      "move": "Le curseur bouge"
+    },
+    "noMusic": "Ce screenpack ne joue pas de musique dans ses menus.",
+    "play": "Écouter",
+    "playNamed": "Écouter : {{name}}",
+    "volume": "Volume (0 à 1)"
+  },
+  "styles": {
+    "add": "Ajouter un style",
+    "align": "Alignement",
+    "align.center": "Centré",
+    "align.left": "Gauche",
+    "align.right": "Droite",
+    "choose": "Style de texte",
+    "colour": "Couleur",
+    "font": "Police",
+    "newName": "Nom d'un nouveau style",
+    "none": "Ce screenpack n'a pas encore de style de texte.",
+    "ofScreen": "{{id}} (cet écran)",
+    "outline": "Contour",
+    "outlineColour": "Couleur du contour",
+    "outlineWidth": "Épaisseur du contour",
+    "sample": "Portez ce vieux whisky",
+    "screenOnly": "Seules les parties de cet écran l'utilisent",
+    "shadow": "Ombre",
+    "shadowColour": "Couleur de l'ombre",
+    "shadowX": "Ombre vers la droite",
+    "shadowY": "Ombre vers le bas",
+    "size": "Taille (unités de la hauteur de l'image)",
+    "uppercase": "Majuscules",
+    "where": "Où"
   }
 }

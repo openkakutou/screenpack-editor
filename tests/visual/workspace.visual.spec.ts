@@ -169,6 +169,48 @@ test.describe("screenpack editor screens", () => {
     );
   });
 
+  test("the text styles tab and the sounds tab match their baselines", async ({
+    page,
+  }) => {
+    await startFromDefault(page);
+
+    await page.getByRole("tab", { name: "Text styles" }).click();
+    await waitForVisualReady(page);
+    await expect(page).toHaveScreenshot("workspace-text-styles.png");
+
+    await page.getByRole("tab", { name: "Sounds" }).click();
+    await waitForVisualReady(page);
+    await expect(page).toHaveScreenshot("workspace-sounds.png");
+  });
+
+  test("a text style's size changes the picture and undo takes it back", async ({
+    page,
+  }) => {
+    await startFromDefault(page);
+    const before = await page.evaluate(canvasFingerprint, CANVAS_SELECTOR);
+    await page.getByRole("tab", { name: "Text styles" }).click();
+    const size = page.locator('wuik-text-input[data-field="size"] input');
+
+    await size.fill("6");
+    await size.press("Tab");
+
+    await expect(page.locator(".workspace__file")).toHaveAttribute(
+      "data-state",
+      "unsaved",
+    );
+    await expect
+      .poll(() => page.evaluate(canvasFingerprint, CANVAS_SELECTOR), {
+        timeout: 10_000,
+      })
+      .not.toBe(before);
+    await page.locator('wuik-button[data-action="undo"]').click();
+    await expect
+      .poll(() => page.evaluate(canvasFingerprint, CANVAS_SELECTOR), {
+        timeout: 10_000,
+      })
+      .toBe(before);
+  });
+
   test("the title shows in its press-start phase at 4:3, as the game's capture does", async ({
     page,
   }) => {

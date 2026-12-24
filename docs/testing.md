@@ -21,3 +21,11 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -w /work --i
 ```
 
 The CI job `visual` of `deploy-pages.yml` runs in the same image, pinned by digest.
+
+## Accessibility snapshots
+
+`tests/visual/aria-tree.spec.ts` keeps, per part of the app (the launch screen, the toolbar, the screens and their parts, the picture and its controls, the fields of the screen and of a part, the text styles, the sounds, the open, discard and shortcuts dialogs, the notice of a refused save), the accessibility tree Chromium builds for it (Playwright's `toMatchAriaSnapshot`: role, accessible name, state), as the kit's own `tests/visual/aria-tree.spec.ts` does. The YAML files sit in `tests/visual/aria-tree.spec.ts-snapshots/`, made in the same pinned container (`--update-snapshots`) and read in review.
+
+## The layout against the real game
+
+`tools/fidelity/` (see its README and `docs/fidelity.md`) drives the game's own build with scripted keys and compares its captures with `screenpack/view`'s layout. It needs Docker and the game's checkout; it is not part of `npm test`.

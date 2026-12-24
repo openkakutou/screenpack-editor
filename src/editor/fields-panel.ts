@@ -1,129 +1,53 @@
 // The fields of the chosen part, in words, beside the picture: where it hangs from, how far it is
-// from there, how big it is, its text. Each field is a step of the shared history. A part from the
-// default screenpack, or one the screen's file does not hold, shows what it is and says why it
-// cannot be changed.
-import type { CommandStack } from "@openkakutou/web-ui-kit";
+// from there, how big it is, its text and style, its image, colour and opacity, a menu's spacing and
+// entries. Each field is a step of the shared history. A part of a screen taken from the default
+// screenpack shows what it is and says why it cannot be changed. A screen with no part chosen shows
+// the settings of the screen itself (its demo, its transitions).
 import { t } from "../i18n/i18n.ts";
+import { asObject, getAt } from "../model/edit-path.ts";
 import {
   type PartNode,
   findPart,
   isPlaceable,
-  roundUnits,
   sizeOf,
 } from "../model/parts.ts";
 import { ANCHOR_NAMES, anchorLabel, partLabel } from "../shell/part-labels.ts";
-import type { Model } from "../wasm/types.ts";
-import { commitValue } from "./part-edits.ts";
+import {
+  colourControl,
+  fact,
+  fileControl,
+  listControl,
+  note,
+  numberControl,
+  opacityControl,
+  selectControl,
+  switchControl,
+  textControl,
+} from "./controls.ts";
+import {
+  type FormContext,
+  addAndPoint,
+  setValue,
+  styleIds,
+} from "./form-context.ts";
 
-export interface FieldsPanelOptions {
-  model: Model;
+export interface FieldsPanelOptions extends FormContext {
   /** The chosen part's id, `null` when none is. */
   id: string | null;
+  /** The screen shown. */
+  screen: string;
   /** Whether the screen is the person's own: a part of a borrowed screen is shown, not edited. */
   editable: boolean;
-  stack: CommandStack;
-  /** The model changed: the picture draws again. */
-  onEdited: () => void;
 }
 
-function note(text: string): HTMLElement {
-  const paragraph = document.createElement("p");
-  paragraph.className = "fields__note";
-  paragraph.textContent = text;
-  return paragraph;
-}
-
-function numberField(
-  label: string,
-  value: number | null,
-  onCommit: (value: number | null) => void,
-  empty?: string,
-): HTMLElement {
-  const input = document.createElement("wuik-text-input");
-  input.setAttribute("type", "number");
-  input.setAttribute("label", label);
-  input.setAttribute("step", "0.1");
-  if (empty !== undefined) {
-    input.setAttribute("placeholder", empty);
-  }
-  (input as unknown as { value: string }).value =
-    value === null ? "" : String(value);
-  input.addEventListener("wuik-change", (event) => {
-    const text = (event as CustomEvent<{ value: string }>).detail.value.trim();
-    if (text === "") {
-      onCommit(null);
-      return;
-    }
-    const parsed = Number(text);
-    if (Number.isFinite(parsed)) {
-      onCommit(roundUnits(parsed));
-    }
-  });
-  return input;
-}
-
-function selectField(
-  label: string,
-  value: string,
-  options: [string, string][],
-  onCommit: (value: string) => void,
-): HTMLElement {
-  const select = document.createElement("wuik-select");
-  select.setAttribute("label", label);
-  for (const [optionValue, text] of options) {
-    const option = document.createElement("option");
-    option.value = optionValue;
-    option.textContent = text;
-    select.appendChild(option);
-  }
-  (select as unknown as { value: string }).value = value;
-  select.addEventListener("wuik-change", (event) =>
-    onCommit((event as CustomEvent<{ value: string }>).detail.value),
-  );
-  return select;
-}
-
-function textField(
-  label: string,
-  value: string,
-  onCommit: (value: string) => void,
-): HTMLElement {
-  const input = document.createElement("wuik-text-input");
-  input.setAttribute("label", label);
-  (input as unknown as { value: string }).value = value;
-  input.addEventListener("wuik-change", (event) =>
-    onCommit((event as CustomEvent<{ value: string }>).detail.value),
-  );
-  return input;
-}
-
-function fact(label: string, value: string): HTMLElement {
-  const row = document.createElement("div");
-  row.className = "fields__fact";
-  const name = document.createElement("span");
-  name.className = "fields__fact-name";
-  name.textContent = label;
-  const text = document.createElement("span");
-  text.textContent = value;
-  row.append(name, text);
-  return row;
-}
-
-/** Fills `root` with the fields of the chosen part, replacing what it held. */
+/** Fills `root` with the fields of the chosen part (or of the screen), replacing what it held. */
 export function renderFieldsPanel(
   root: HTMLElement,
   options: FieldsPanelOptions,
 ): void {
   root.replaceChildren();
   if (options.id === null) {
-    root.appendChild(
-      note(
-        t(
-          "fields.none",
-          "Choose a part on the picture or in the list to see its fields.",
-        ),
-      ),
-    );
+    root.append(...screenFields(options));
     return;
   }
   const part = findPart(options.model, options.id);
@@ -143,17 +67,6 @@ export function renderFieldsPanel(
     );
     return;
   }
-  const edit = (key: string, from: unknown, to: unknown): void =>
-    commitValue(
-      options.stack,
-      options.model,
-      options.id as string,
-      key,
-      from,
-      to,
-      options.onEdited,
-    );
-
   if (!options.editable) {
     root.appendChild(
       note(
@@ -164,85 +77,412 @@ export function renderFieldsPanel(
       ),
     );
   }
+  const id = options.id;
+  const at = (key: string): string[] => ["screens", ...id.split("/"), key];
+  const edit = (key: string, value: unknown): void =>
+    setValue(options, at(key), value);
   const editable = options.editable;
 
   if (isPlaceable(part)) {
     root.append(...placementFields(part, editable, edit));
   }
-  if (typeof part.text === "string") {
-    root.appendChild(
-      editable
-        ? textField(t("fields.text", "Text"), part.text, (value) =>
-            edit("text", part.text, value),
-          )
-        : fact(t("fields.text", "Text"), part.text),
-    );
-  }
-  if (typeof part.style === "string" && part.style !== "") {
-    root.appendChild(fact(t("fields.style", "Text style"), part.style));
-  }
-  if (typeof part.image === "string" && part.image !== "") {
-    root.appendChild(fact(t("fields.image", "Image"), part.image));
+  root.append(...contentFields(part, options, editable, at, edit));
+  root.append(...menuFields(part, options, editable, edit));
+  for (const side of ["p1", "p2"]) {
+    const sub = part[side];
+    if (
+      typeof sub === "object" &&
+      sub !== null &&
+      !Array.isArray(sub) &&
+      "order" in sub
+    ) {
+      const title = document.createElement("h4");
+      title.className = "fields__subheading";
+      title.textContent = t(
+        `parts.${side}`,
+        side === "p1" ? "Player 1" : "Player 2",
+      );
+      root.appendChild(title);
+      root.append(
+        ...menuFields(sub as PartNode, options, editable, (key, value) =>
+          setValue(options, [...at(side), key], value),
+        ),
+      );
+    }
   }
 }
 
 function placementFields(
   part: PartNode,
   editable: boolean,
-  edit: (key: string, from: unknown, to: unknown) => void,
+  edit: (key: string, value: unknown) => void,
 ): HTMLElement[] {
   const anchors = Object.keys(ANCHOR_NAMES).map((name): [string, string] => [
     name,
     anchorLabel(name),
   ]);
   const offset = part.offset as [number, number];
-  const fields: HTMLElement[] = [];
   const pivot = typeof part.pivot === "string" ? part.pivot : "";
   if (!editable) {
-    fields.push(
+    return [
       fact(t("fields.anchor", "Hangs from"), anchorLabel(String(part.anchor))),
       fact(t("fields.offsetX", "Across"), String(offset[0])),
       fact(t("fields.offsetY", "Down"), String(offset[1])),
-    );
-    return fields;
+    ];
   }
-  fields.push(
-    selectField(
+  const fields: HTMLElement[] = [
+    selectControl(
+      "anchor",
       t("fields.anchor", "Hangs from"),
       String(part.anchor),
       anchors,
-      (value) => edit("anchor", part.anchor, value),
+      (value) => edit("anchor", value),
     ),
-    selectField(
+    selectControl(
+      "pivot",
       t("fields.pivot", "Held by"),
       pivot,
       [["", t("fields.pivotSame", "Same as where it hangs from")], ...anchors],
-      (value) => edit("pivot", part.pivot, value),
+      (value) => edit("pivot", value),
     ),
-    numberField(t("fields.offsetX", "Across"), offset[0], (value) =>
-      edit("offset", part.offset, [value ?? 0, (part.offset as number[])[1]]),
+    numberControl(
+      "offsetX",
+      t("fields.offsetX", "Across"),
+      offset[0],
+      (value) => edit("offset", [value ?? 0, (part.offset as number[])[1]]),
     ),
-    numberField(t("fields.offsetY", "Down"), offset[1], (value) =>
-      edit("offset", part.offset, [(part.offset as number[])[0], value ?? 0]),
+    numberControl("offsetY", t("fields.offsetY", "Down"), offset[1], (value) =>
+      edit("offset", [(part.offset as number[])[0], value ?? 0]),
     ),
-  );
+  ];
   const size = sizeOf(part);
   if (size !== null) {
     const empty = t("fields.followsOther", "Follows the other side");
     fields.push(
-      numberField(
+      numberControl(
+        "width",
         t("fields.width", "Width"),
         size[0],
-        (value) =>
-          edit("size", part.size, [value, (part.size as (number | null)[])[1]]),
-        empty,
+        (value) => edit("size", [value, (part.size as (number | null)[])[1]]),
+        { placeholder: empty },
       ),
-      numberField(
+      numberControl(
+        "height",
         t("fields.height", "Height"),
         size[1],
+        (value) => edit("size", [(part.size as (number | null)[])[0], value]),
+        { placeholder: empty },
+      ),
+    );
+  }
+  return fields;
+}
+
+function contentFields(
+  part: PartNode,
+  options: FieldsPanelOptions,
+  editable: boolean,
+  at: (key: string) => string[],
+  edit: (key: string, value: unknown) => void,
+): HTMLElement[] {
+  const fields: HTMLElement[] = [];
+  const styles = styleIds(options.model, options.screen).map(
+    (style): [string, string] => [style, style],
+  );
+  if (typeof part.text === "string") {
+    fields.push(
+      editable
+        ? textControl("text", t("fields.text", "Text"), part.text, (value) =>
+            edit("text", value),
+          )
+        : fact(t("fields.text", "Text"), part.text),
+    );
+  }
+  if (typeof part.style === "string" && part.style !== "") {
+    fields.push(
+      editable
+        ? selectControl(
+            "style",
+            t("fields.style", "Text style"),
+            part.style,
+            styles,
+            (value) => edit("style", value),
+          )
+        : fact(t("fields.style", "Text style"), part.style),
+    );
+  }
+  if (!editable) {
+    if (typeof part.image === "string" && part.image !== "") {
+      fields.push(fact(t("fields.image", "Image"), part.image));
+    }
+    return fields;
+  }
+  if (part.type === "image" && typeof part.image === "string") {
+    fields.push(
+      fileControl(
+        "image",
+        t("fields.image", "Image"),
+        "image",
+        part.image,
+        options.files(),
+        (path) => edit("image", path),
+        (file) => {
+          void addAndPoint(options, "image", file, at("image"));
+        },
+      ),
+    );
+  }
+  if (typeof part.sheet === "string" && part.sheet !== "") {
+    fields.push(...sheetFields(part, options, edit));
+  }
+  if (part.type === "rect" || part.type === "text") {
+    fields.push(
+      colourControl(
+        "color",
+        t("fields.colour", "Colour"),
+        String(part.color ?? "#ffffff"),
+        (value) => edit("color", value),
+      ),
+    );
+  }
+  if (part.type !== undefined) {
+    const opacity = typeof part.opacity === "number" ? part.opacity : null;
+    fields.push(
+      opacityControl(
+        "opacity",
+        t("fields.opacity", "Opacity"),
+        opacity,
+        (value) => edit("opacity", value),
+      ),
+    );
+  }
+  return fields;
+}
+
+// The frame or the animation of a sprite sheet an element shows, chosen among the sheet's own.
+function sheetFields(
+  part: PartNode,
+  options: FieldsPanelOptions,
+  edit: (key: string, value: unknown) => void,
+): HTMLElement[] {
+  const sheet = asObject<{
+    frames?: Record<string, unknown>;
+    animations?: Record<string, unknown>;
+  }>(getAt(options.model, ["sheets", String(part.sheet)]));
+  const frames = Object.keys(sheet?.frames ?? {}).sort();
+  const animations = Object.keys(sheet?.animations ?? {}).sort();
+  const none = t("fields.nothing", "None");
+  const fields: HTMLElement[] = [
+    fact(t("fields.sheet", "Sprite sheet"), String(part.sheet)),
+  ];
+  if (frames.length > 0) {
+    fields.push(
+      selectControl(
+        "frame",
+        t("fields.frame", "Frame"),
+        String(part.frame ?? ""),
+        [["", none], ...frames.map((f): [string, string] => [f, f])],
+        (value) => edit("frame", value),
+      ),
+    );
+  }
+  if (animations.length > 0) {
+    fields.push(
+      selectControl(
+        "animation",
+        t("fields.animation", "Animation"),
+        String(part.animation ?? ""),
+        [["", none], ...animations.map((a): [string, string] => [a, a])],
+        (value) => edit("animation", value),
+      ),
+    );
+  }
+  return fields;
+}
+
+const DIRECTIONS: [string, string][] = [
+  ["vertical", "Vertical"],
+  ["horizontal", "Horizontal"],
+];
+
+// A menu's own fields: spacing and how many entries show, its looks, and the order and hiding of entries.
+function menuFields(
+  part: PartNode,
+  options: FieldsPanelOptions,
+  editable: boolean,
+  edit: (key: string, value: unknown) => void,
+): HTMLElement[] {
+  if (typeof part.spacing !== "number" && !("order" in part)) {
+    return [];
+  }
+  if (!editable) {
+    return [];
+  }
+  const fields: HTMLElement[] = [];
+  const styles = styleIds(options.model, options.screen).map(
+    (style): [string, string] => [style, style],
+  );
+  const none = t("fields.nothing", "None");
+  if (typeof part.spacing === "number") {
+    fields.push(
+      numberControl(
+        "spacing",
+        t("fields.spacing", "Space between entries"),
+        part.spacing,
+        (value) => edit("spacing", value ?? 0),
+      ),
+      numberControl(
+        "visibleEntries",
+        t("fields.visibleEntries", "Entries shown at once"),
+        Number(part.visibleEntries ?? 0),
+        (value) => edit("visibleEntries", value ?? 0),
+        { integer: true },
+      ),
+      selectControl(
+        "direction",
+        t("fields.direction", "Direction"),
+        String(part.direction || "vertical"),
+        DIRECTIONS.map(([v, text]): [string, string] => [
+          v,
+          t(`directions.${v}`, text),
+        ]),
+        (value) => edit("direction", value),
+      ),
+    );
+    for (const [key, label] of [
+      ["style", t("fields.entryStyle", "Entry style")],
+      ["activeStyle", t("fields.activeStyle", "Chosen entry style")],
+      ["disabledStyle", t("fields.disabledStyle", "Disabled entry style")],
+      ["valueStyle", t("fields.valueStyle", "Value style")],
+      ["flaggedStyle", t("fields.flaggedStyle", "Flagged entry style")],
+    ] as const) {
+      if (key in part) {
+        fields.push(
+          selectControl(
+            key,
+            label,
+            String(part[key] ?? ""),
+            [["", none], ...styles],
+            (value) => edit(key, value),
+          ),
+        );
+      }
+    }
+  }
+  if ("order" in part) {
+    fields.push(
+      listControl(
+        "order",
+        t("fields.order", "Entries listed first, in order"),
+        asList(part.order),
+        (values) => edit("order", values),
+      ),
+      listControl(
+        "hidden",
+        t("fields.hidden", "Entries hidden"),
+        asList(part.hidden),
+        (values) => edit("hidden", values),
+      ),
+    );
+  }
+  return fields;
+}
+
+function asList(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String) : [];
+}
+
+// With no part chosen: the settings of the screen that are not a place on the picture.
+function screenFields(options: FieldsPanelOptions): HTMLElement[] {
+  const screenPath = ["screens", options.screen];
+  const screen = asObject(getAt(options.model, screenPath));
+  if (screen === undefined) {
+    return [
+      note(
+        t(
+          "fields.none",
+          "Choose a part on the picture or in the list to see its fields.",
+        ),
+      ),
+    ];
+  }
+  const fields: HTMLElement[] = [
+    note(
+      t(
+        "fields.none",
+        "Choose a part on the picture or in the list to see its fields.",
+      ),
+    ),
+  ];
+  if (!options.editable) {
+    return fields;
+  }
+  const heading = document.createElement("h3");
+  heading.className = "fields__heading";
+  heading.textContent = t("fields.screenHeading", "This screen");
+  fields.push(heading);
+  const demo = asObject(screen.demo);
+  if (demo !== undefined) {
+    const set = (key: string, value: unknown): void =>
+      setValue(options, [...screenPath, "demo", key], value);
+    fields.push(
+      switchControl(
+        "demo.enabled",
+        t("fields.demoEnabled", "Demo when idle"),
+        Boolean(demo.enabled),
+        (value) => set("enabled", value),
+      ),
+      numberControl(
+        "demo.idleMs",
+        t("fields.demoIdle", "Idle time before the demo (ms)"),
+        Number(demo.idleMs ?? 0),
+        (value) => set("idleMs", value ?? 0),
+        { integer: true },
+      ),
+      numberControl(
+        "demo.fightMs",
+        t("fields.demoFight", "Length of a demo fight (ms)"),
+        Number(demo.fightMs ?? 0),
+        (value) => set("fightMs", value ?? 0),
+        { integer: true },
+      ),
+      switchControl(
+        "demo.lifebar",
+        t("fields.demoLifebar", "Show the lifebar in the demo"),
+        Boolean(demo.lifebar),
+        (value) => set("lifebar", value),
+      ),
+    );
+  }
+  const transition = asObject<Record<string, unknown>>(screen.transition) ?? {};
+  for (const [side, label] of [
+    ["in", t("fields.transitionIn", "Appears: effect")],
+    ["out", t("fields.transitionOut", "Leaves: effect")],
+  ] as const) {
+    const effect = asObject(transition[side]) ?? {};
+    fields.push(
+      selectControl(
+        `transition.${side}.kind`,
+        label,
+        String(effect.kind ?? "none"),
+        ["none", "fade", "slide", "scale"].map((k): [string, string] => [
+          k,
+          t(`effects.${k}`, k),
+        ]),
         (value) =>
-          edit("size", part.size, [(part.size as (number | null)[])[0], value]),
-        empty,
+          setValue(options, [...screenPath, "transition", side, "kind"], value),
+      ),
+      numberControl(
+        `transition.${side}.ms`,
+        t("fields.transitionMs", "Time (ms)"),
+        Number(effect.ms ?? 0),
+        (value) =>
+          setValue(
+            options,
+            [...screenPath, "transition", side, "ms"],
+            value ?? 0,
+          ),
+        { integer: true },
       ),
     );
   }

@@ -1,0 +1,4 @@
+- status:
+  - paragraph: "The screenpack was not saved, because what you changed would not load:"
+  - list:
+    - listitem: "/screenpack\\.json:\\d+: \\/textStyles\\/active: missing property 'size'/"

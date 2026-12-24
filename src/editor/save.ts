@@ -42,6 +42,7 @@ export async function saveCurrentScreenpack(
   if (!hasUnsavedScreenpackChanges()) {
     return { status: "unchanged" };
   }
+  const added = [...doc.added];
   const result = await saveScreenpack(
     doc.files,
     doc.model,
@@ -57,6 +58,9 @@ export async function saveCurrentScreenpack(
   const changed: FileMap = {};
   for (const path of result.changed) {
     changed[path] = result.files[path];
+  }
+  for (const path of added) {
+    changed[path] = doc.files[path];
   }
   try {
     await options.write(changed, result.removed);
@@ -76,7 +80,11 @@ export async function saveCurrentScreenpack(
   }
   doc.files = files;
   markScreenpackSaved();
-  return { status: "saved", changed: result.changed, removed: result.removed };
+  return {
+    status: "saved",
+    changed: [...result.changed, ...added],
+    removed: result.removed,
+  };
 }
 
 // --- The page's writers ---------------------------------------------------------------------------

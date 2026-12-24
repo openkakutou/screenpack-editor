@@ -5,6 +5,7 @@ import type { WuikFileDropZoneElement } from "@openkakutou/web-ui-kit";
 import { onLocaleChange, t } from "../i18n/i18n.ts";
 import { renderProblems } from "../shell/problems-list.ts";
 import type { GatheredFile } from "./folder-entries.ts";
+import { createNewScreenpack } from "./new-screenpack.ts";
 import {
   type OpenOptions,
   type OpenOutcome,
@@ -32,6 +33,8 @@ function outcomeText(outcome: OpenOutcome): string {
   switch (outcome.status) {
     case "opened":
       return "";
+    case "no-name":
+      return t("input.noName", "Give the new screenpack a name first.");
     case "empty":
       return t("input.empty", "That folder is empty.");
     case "no-screenpack":
@@ -80,6 +83,15 @@ export function renderScreenpackInput(
   defaultButton.setAttribute("variant", "secondary");
   defaultButton.dataset.action = "start-default";
 
+  const newName = document.createElement("wuik-text-input") as HTMLElement & {
+    value: string;
+  };
+  newName.className = "screenpack-input__new-name";
+  newName.dataset.field = "newScreenpackName";
+  const createButton = document.createElement("wuik-button");
+  createButton.setAttribute("variant", "secondary");
+  createButton.dataset.action = "create-screenpack";
+
   const status = document.createElement("div");
   status.className = "screenpack-input__status";
   status.setAttribute("role", "status");
@@ -89,7 +101,7 @@ export function renderScreenpackInput(
   const problems = document.createElement("div");
   status.append(message, problems);
 
-  panel.append(dropZone, or, defaultButton, status);
+  panel.append(dropZone, or, defaultButton, newName, createButton, status);
   root.appendChild(panel);
 
   let last: OpenOutcome | null = null;
@@ -144,6 +156,14 @@ export function renderScreenpackInput(
       .detail;
     void run(() =>
       openScreenpackFolder(gatheredFilesFrom(detail), options.openOptions),
+    );
+  });
+  newName.addEventListener("wuik-change", (event) => {
+    newName.value = (event as CustomEvent<{ value: string }>).detail.value;
+  });
+  createButton.addEventListener("click", () => {
+    void run(() =>
+      createNewScreenpack({ name: newName.value }, options.openOptions),
     );
   });
   defaultButton.addEventListener(

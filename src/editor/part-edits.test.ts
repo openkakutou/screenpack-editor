@@ -1,8 +1,10 @@
 import { CommandStack } from "@openkakutou/web-ui-kit";
 import { describe, expect, it, vi } from "vitest";
+import { getAt, setAt } from "../model/edit-path.ts";
 import { findPart } from "../model/parts.ts";
 import type { Model } from "../wasm/types.ts";
 import {
+  commitAt,
   commitMove,
   commitResize,
   commitValue,
@@ -174,6 +176,62 @@ describe("commitValue", () => {
       () => undefined,
     );
 
+    expect(stack.canUndo).toBe(false);
+  });
+});
+
+describe("commitAt", () => {
+  it("sets a value of the model by its path as one step, and undo takes it back, even a made object", () => {
+    const m = model();
+    const stack = new CommandStack();
+
+    commitAt(
+      stack,
+      m,
+      ["textStyles", "heading", "outline", "width"],
+      undefined,
+      0.2,
+      () => undefined,
+    );
+
+    expect(getAt(m, ["textStyles", "heading", "outline", "width"])).toBe(0.2);
+    stack.undo();
+    expect(
+      getAt(m, ["textStyles", "heading", "outline", "width"]),
+    ).toBeUndefined();
+    stack.redo();
+    expect(getAt(m, ["textStyles", "heading", "outline", "width"])).toBe(0.2);
+  });
+
+  it("removes the key when the new value is undefined, and undo puts it back", () => {
+    const m = model();
+    setAt(m, ["sounds", "move"], "sounds/move.ogg");
+    const stack = new CommandStack();
+
+    commitAt(
+      stack,
+      m,
+      ["sounds", "move"],
+      "sounds/move.ogg",
+      undefined,
+      () => undefined,
+    );
+
+    expect(getAt(m, ["sounds", "move"])).toBeUndefined();
+    stack.undo();
+    expect(getAt(m, ["sounds", "move"])).toBe("sounds/move.ogg");
+  });
+
+  it("joins the edits of one value that follow each other, and records nothing for no change", () => {
+    const m = model();
+    const stack = new CommandStack();
+
+    commitAt(stack, m, ["name"], "x", "xy", () => undefined);
+    commitAt(stack, m, ["name"], "xy", "xyz", () => undefined);
+    commitAt(stack, m, ["name"], "xyz", "xyz", () => undefined);
+    stack.undo();
+
+    expect(m.name).toBe("x");
     expect(stack.canUndo).toBe(false);
   });
 });

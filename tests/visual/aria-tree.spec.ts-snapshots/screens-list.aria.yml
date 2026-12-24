@@ -1,0 +1,36 @@
+- heading "Screens" [level=2]
+- list:
+  - listitem:
+    - button "Title screen Own"
+  - listitem:
+    - button "Background 1"
+  - listitem:
+    - button "Background 2"
+  - listitem:
+    - button "Logo"
+  - listitem:
+    - button "Menu"
+  - listitem:
+    - button "Version"
+  - listitem:
+    - button "Character select Own"
+  - listitem:
+    - button "Stage select Own"
+  - listitem:
+    - button "Match setup Own"
+  - listitem:
+    - button "Versus screen Own"
+  - listitem:
+    - button "Options Own"
+  - listitem:
+    - button "Pause menu Own"
+  - listitem:
+    - button "Move list Own"
+  - listitem:
+    - button "Results Own"
+  - listitem:
+    - button "Continue Own"
+  - listitem:
+    - button "Victory Own"
+  - listitem:
+    - button "Error screen Own"

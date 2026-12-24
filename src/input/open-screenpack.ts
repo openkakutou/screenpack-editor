@@ -18,6 +18,7 @@ import {
 export type OpenOutcome =
   | { status: "opened" }
   | { status: "empty" }
+  | { status: "no-name" }
   | { status: "no-screenpack" }
   | { status: "several"; roots: string[] }
   | { status: "refused"; message: string; problems: Problem[] }
@@ -55,6 +56,7 @@ async function openFiles(
     model: loaded.model,
     fromDefault: resolved.fromDefault,
     origin,
+    added: new Set(),
   });
   return { status: "opened" };
 }

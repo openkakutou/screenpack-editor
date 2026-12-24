@@ -1,0 +1,11 @@
+- heading "Picture" [level=2]
+- text: Shape of the picture
+- combobox "Shape of the picture":
+  - option /\d+:9/ [selected]
+  - option "4:3"
+- text: Phase
+- combobox "Phase":
+  - option "Menu" [selected]
+  - option "Press start"
+- 'application "Picture of the screen: Tab chooses a part, the arrow keys move it"'
+- status

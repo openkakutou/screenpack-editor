@@ -1,0 +1,12 @@
+- banner:
+  - heading "Screenpack Editor" [level=1]
+  - text: v0.1.0 OpenKakutou
+  - button "Undo" [disabled]
+  - button "Redo" [disabled]
+  - button "Open another screenpack…"
+  - button "Save"
+  - button "Shortcuts"
+  - button "Switch to dark mode": Dark
+  - combobox "Language":
+    - option "English" [selected]
+    - option "Français"

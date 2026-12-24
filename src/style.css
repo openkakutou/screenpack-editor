@@ -377,7 +377,9 @@ wuik-list-row wuik-tag {
   overflow-y: auto;
 }
 
-.fields__heading {
+.fields__heading,
+.sounds__heading,
+.styles__heading {
   margin: 0;
   font-size: var(--wuik-font-size-md);
 }
@@ -497,4 +499,58 @@ wuik-list-row wuik-tag {
   .preview__frame {
     width: 100%;
   }
+}
+
+/* The right column: tabs for the fields, the text styles and the sounds; each tab scrolls inside itself. */
+.workspace__side-tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.workspace__tab {
+  min-height: 0;
+}
+
+.fields__subheading {
+  margin: var(--wuik-space-2) 0 0;
+  font-size: var(--wuik-font-size-sm);
+  color: var(--wuik-color-text-muted);
+}
+
+.control-colour,
+.control-file,
+.sounds__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wuik-space-2);
+}
+
+.sounds__row {
+  align-items: stretch;
+}
+
+.styles__sample {
+  padding: var(--wuik-space-3);
+  overflow: hidden;
+  border: 1px solid var(--wuik-color-border);
+  border-radius: var(--wuik-radius-button);
+  /* The game draws its text on its dark screens: the sample sits on one. */
+  background: #14131c;
+}
+
+.styles__add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wuik-space-2);
+  padding-top: var(--wuik-space-3);
+  border-top: 1px solid var(--wuik-color-border);
+}
+
+.problems li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wuik-space-2);
 }

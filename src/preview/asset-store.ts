@@ -36,6 +36,7 @@ export class AssetStore implements PaintAssets {
   readonly #bitmaps = new Map<string, ImageBitmap>();
   readonly #failed = new Set<string>();
   readonly #fonts = new Set<string>();
+  readonly #loadedFonts = new Set<string>();
 
   constructor(options: AssetStoreOptions) {
     this.#options = options;
@@ -47,6 +48,21 @@ export class AssetStore implements PaintAssets {
 
   family(source: number, id: string): string {
     return `sp${this.#id}-${source}-${id}`;
+  }
+
+  /** The family a font is loaded under, `undefined` while it is not loaded (a form's sample waits for it). */
+  loadedFamily(source: number, id: string): string | undefined {
+    const family = this.family(source, id);
+    return this.#fonts.has(family) && this.#loadedFonts.has(family)
+      ? family
+      : undefined;
+  }
+
+  /** Loads one font by id, for a sample outside the picture; true when it is now loaded. */
+  async ensureFont(source: number, id: string): Promise<boolean> {
+    const op = { Kind: TEXT, Font: { Source: source, ID: id } } as DrawOp;
+    await this.#loadFont(op);
+    return this.loadedFamily(source, id) !== undefined;
   }
 
   /** Loads what the drawing needs and is not loaded yet; true when something new can be painted. */
@@ -106,6 +122,7 @@ export class AssetStore implements PaintAssets {
     this.#fonts.add(family);
     try {
       await (this.#options.loadFont ?? browserFont)(family, bytes);
+      this.#loadedFonts.add(family);
       return true;
     } catch {
       return false;

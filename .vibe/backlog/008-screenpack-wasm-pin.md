@@ -1,11 +1,11 @@
 ---
 status: todo
 ---
-# Pin the screenpack release with draw and default files
+# Check the pin of the screenpack release
 
 ## Description
-The workflow pins v0.12.0, a release that does not exist yet: it must carry draw and defaultFiles (screenpack's view package). Release it, then check the pin.
+The workflow pins `screenpack` v0.13.0 (draw with its state argument, default files). Check its release assets are listed and CI is green with them.
 
 ## Acceptance Criteria
-- [ ] screenpack v0.12.0 released with the WASM assets
-- [ ] CI green with the pin
+- [ ] `npm run wasm:download -- v0.13.0` fetches the module
+- [ ] CI is green with the pin

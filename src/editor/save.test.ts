@@ -28,6 +28,7 @@ async function openDefault(): Promise<{ files: FileMap; model: Model }> {
     model: loaded.model,
     fromDefault: [],
     origin: "default",
+    added: new Set(),
   });
   return { files: files.files, model: loaded.model };
 }
@@ -65,6 +66,28 @@ describe("saveCurrentScreenpack", () => {
         getScreenpackDocument()?.files["screens/title.json"],
       ),
     ).toContain(`${logo.offset[1]}`);
+  });
+
+  it("writes a file added since the last save, with the changed JSON, then forgets it", async () => {
+    await openDefault();
+    const doc = getScreenpackDocument();
+    if (doc === null) throw new Error("no document");
+    doc.files["images/mine.png"] = new Uint8Array([1, 2, 3]);
+    doc.added.add("images/mine.png");
+    const write = vi.fn(
+      async (_changed: FileMap, _removed: string[]) => undefined,
+    );
+
+    const outcome = await saveCurrentScreenpack({ write, bridgeOptions });
+
+    expect(outcome).toEqual({
+      status: "saved",
+      changed: ["images/mine.png"],
+      removed: [],
+    });
+    expect(Object.keys(write.mock.calls[0][0])).toEqual(["images/mine.png"]);
+    expect(doc?.added.size).toBe(0);
+    expect(hasUnsavedScreenpackChanges()).toBe(false);
   });
 
   it("keeps the assets in the files after a save: the library gives back the JSON files only", async () => {

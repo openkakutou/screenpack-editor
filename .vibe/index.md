@@ -15,9 +15,11 @@
 - A gesture edits the model live and records one history step when it ends; the step's `do` and `undo` set absolute values.
 - The model is edited in place and compared with a snapshot, as in the other editors.
 - Every external effect (WASM fetch, image and font decoders, the page's file writer, the folder picker) is injectable.
+- Every form field is a control named by `data-field`, set by path in the model as one history step; the model writes an unset part as `null`, so reads go through `asObject`.
+- A file added from the computer is part of the document (`added`) until a save writes it.
 - Writes go through the library, which patches the original bytes; the app never serialises a screenpack itself.
 
 ## Other context
-- `decisions/` — 001 the picture is drawn by the library; 002 saving; 003 borrowed screens
+- `decisions/` — 001 the picture is drawn by the library; 002 saving; 003 borrowed screens shown; 004 forms edit by path and added files are written beside the JSON; 005 a borrowed screen is copied with what it names
 - `backlog/` — what comes next
 - `../.ux/` — screens and structure

@@ -6,8 +6,12 @@ import {
   hasUnsavedScreenpackChanges,
   resetScreenpackDocumentForTests,
 } from "../document/screenpack-document-store.ts";
-import { openDefaultScreenpack } from "../input/open-screenpack.ts";
+import {
+  openDefaultScreenpack,
+  openScreenpackFolder,
+} from "../input/open-screenpack.ts";
 import { findPart } from "../model/parts.ts";
+import { defaultScreenpackFiles } from "../wasm/screenpack-bridge.ts";
 import { screenpackWasmTestOptions as bridgeOptions } from "../wasm/screenpack-wasm-test-options.ts";
 import type { FileMap } from "../wasm/types.ts";
 import {
@@ -161,5 +165,96 @@ describe("the workspace", () => {
         ?.closest("wuik-dialog")
         ?.hasAttribute("open"),
     ).toBe(true);
+  });
+
+  it("has the text styles and the sounds in tabs beside the fields, each with its form", async () => {
+    const { root } = await open();
+
+    const tabs = [...root.querySelectorAll("wuik-tab-panel")].map((tab) =>
+      tab.getAttribute("label"),
+    );
+    expect(tabs).toEqual(["Fields", "Text styles", "Sounds"]);
+    expect(root.querySelector(".styles__sample")).not.toBeNull();
+    expect(root.querySelector('[data-field="sound.move"]')).not.toBeNull();
+  });
+
+  it("makes a screen taken from the default the screenpack's own with one button, and it is then editable", async () => {
+    const defaults = await defaultScreenpackFiles(bridgeOptions);
+    if (!defaults.ok) throw new Error(defaults.error);
+    const own = Object.entries(defaults.files).filter(
+      ([path]) => path !== "screens/victory.json",
+    );
+    const outcome = await openScreenpackFolder(
+      own.map(([path, bytes]) => ({
+        relativePath: path,
+        file: new File([bytes as BlobPart], path.split("/").pop() ?? path),
+      })),
+      { bridgeOptions },
+    );
+    expect(outcome.status).toBe("opened");
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    workspace = renderWorkspaceShell(root, "0.0.0", {
+      bridgeOptions,
+      writer: async () => undefined,
+    });
+    workspace.showScreenpack();
+    await vi.waitFor(
+      () =>
+        expect(root.querySelector('[data-part="title/logo"]')).not.toBeNull(),
+      { timeout: 15000 },
+    );
+    (root.querySelector('[data-screen="victory"]') as HTMLElement).click();
+    expect(
+      root
+        .querySelector('[data-screen="victory"] [data-source]')
+        ?.getAttribute("data-source"),
+    ).toBe("default");
+
+    (root.querySelector('[data-action="make-mine"]') as HTMLElement).click();
+
+    await vi.waitFor(() =>
+      expect(
+        root
+          .querySelector('[data-screen="victory"] [data-source]')
+          ?.getAttribute("data-source"),
+      ).toBe("own"),
+    );
+    expect(root.querySelector('[data-action="make-mine"]')).toBeNull();
+    expect(root.querySelector(".workspace__notice")?.textContent).toContain(
+      "now the screenpack's own",
+    );
+    expect(hasUnsavedScreenpackChanges()).toBe(true);
+  });
+
+  it("opens the field a problem of a refused save is about", async () => {
+    const { root } = await open();
+    (root.querySelector('[data-part="title/logo"]') as HTMLElement).click();
+    const logo = findPart(
+      getScreenpackDocument()?.model ?? ({} as never),
+      "title/logo",
+    );
+    if (logo) logo.anchor = "nowhere";
+    (root.querySelector('[data-screen="options"]') as HTMLElement).click();
+    (root.querySelector('[data-action="save"]') as HTMLElement).click();
+    await vi.waitFor(() =>
+      expect(root.querySelector('[data-action="open-problem"]')).not.toBeNull(),
+    );
+
+    (root.querySelector('[data-action="open-problem"]') as HTMLElement).click();
+
+    await vi.waitFor(() =>
+      expect(root.querySelector(".fields__heading")?.textContent).toBe("Logo"),
+    );
+    expect(
+      root.querySelector('[data-screen="title"]')?.hasAttribute("selected"),
+    ).toBe(true);
+    await vi.waitFor(() =>
+      expect(
+        root
+          .querySelector('[data-part="title/logo"]')
+          ?.hasAttribute("selected"),
+      ).toBe(true),
+    );
   });
 });

@@ -16,10 +16,18 @@ export function problemText(problem: Problem): string {
   return `${place}: ${problem.path}: ${problem.reason}`;
 }
 
+export interface ProblemActions {
+  /** Whether a problem has a field to open. */
+  canOpen(problem: Problem): boolean;
+  /** Opens the screen, part and field the problem is about. */
+  open(problem: Problem): void;
+}
+
 /** Fills `root` with the problems (the first few, then how many more), replacing what it held. */
 export function renderProblems(
   root: HTMLElement,
   problems: readonly Problem[],
+  actions?: ProblemActions,
 ): void {
   root.replaceChildren();
   if (problems.length === 0) {
@@ -29,7 +37,17 @@ export function renderProblems(
   list.className = "problems";
   for (const problem of problems.slice(0, SHOWN)) {
     const item = document.createElement("li");
-    item.textContent = problemText(problem);
+    const text = document.createElement("span");
+    text.textContent = problemText(problem);
+    item.appendChild(text);
+    if (actions?.canOpen(problem)) {
+      const button = document.createElement("wuik-button");
+      button.setAttribute("variant", "ghost");
+      button.dataset.action = "open-problem";
+      button.textContent = t("problems.open", "Show the field");
+      button.addEventListener("click", () => actions.open(problem));
+      item.appendChild(button);
+    }
     list.appendChild(item);
   }
   root.appendChild(list);

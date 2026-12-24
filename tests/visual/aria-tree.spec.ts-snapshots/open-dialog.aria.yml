@@ -1,0 +1,12 @@
+- dialog:
+  - text: Open another screenpack
+  - button "Open a screenpack folder (the one with screenpack.json in it) …or drag and drop it here":
+    - text: ""
+    - status
+  - paragraph: or
+  - button "Start from the game's default screenpack"
+  - textbox "*"
+  - button
+  - status:
+    - paragraph
+  - button "Close"

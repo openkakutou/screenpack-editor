@@ -1,0 +1,13 @@
+- banner:
+  - heading "Screenpack Editor" [level=1]
+  - paragraph: "Change how the game's screens look and save your screenpack without losing a comment: see each screen as the game draws it, move its parts, and every other line of the files stays as it was."
+- button "Open a screenpack folder (the one with screenpack.json in it) …or drag and drop it here":
+  - text: ""
+  - status
+- paragraph: or
+- button "Start from the game's default screenpack"
+- textbox "*"
+- button
+- status:
+  - paragraph
+- paragraph: You get the twelve screens, the picture of each one, and the fields of the part you choose.

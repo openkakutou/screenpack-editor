@@ -18,30 +18,71 @@
   "app": {
     "languageLabel": "Language"
   },
+  "controls": {
+    "addFile": "Add from your computer…",
+    "colourOpacity": "Opacity of the colour"
+  },
+  "directions": {
+    "horizontal": "Horizontal",
+    "vertical": "Vertical"
+  },
+  "effects": {
+    "fade": "Fade",
+    "none": "None",
+    "scale": "Scale",
+    "slide": "Slide"
+  },
   "errors": {
     "designTokensFailedBody": "The design system's tokens stylesheet didn't load. Try reloading the page; if this keeps happening, please report it.",
     "designTokensFailedHeading": "{{title}} failed to load"
   },
   "fields": {
+    "activeStyle": "Chosen entry style",
     "anchor": "Hangs from",
+    "animation": "Animation",
     "borrowedScreen": "This screen comes from the default screenpack, so it cannot be changed here yet.",
+    "colour": "Colour",
+    "demoEnabled": "Demo when idle",
+    "demoFight": "Length of a demo fight (ms)",
+    "demoIdle": "Idle time before the demo (ms)",
+    "demoLifebar": "Show the lifebar in the demo",
+    "direction": "Direction",
+    "disabledStyle": "Disabled entry style",
+    "entryStyle": "Entry style",
+    "flaggedStyle": "Flagged entry style",
     "followsOther": "Follows the other side",
+    "frame": "Frame",
     "height": "Height",
+    "hidden": "Entries hidden",
     "image": "Image",
     "none": "Choose a part on the picture or in the list to see its fields.",
     "notInFile": "This part is not in the screenpack's own files: the game takes it from the default screenpack. Copying it into the screenpack comes in a later version.",
+    "nothing": "None",
     "offsetX": "Across",
     "offsetY": "Down",
+    "opacity": "Opacity",
+    "order": "Entries listed first, in order",
     "pivot": "Held by",
     "pivotSame": "Same as where it hangs from",
+    "screenHeading": "This screen",
+    "sheet": "Sprite sheet",
+    "spacing": "Space between entries",
     "style": "Text style",
     "text": "Text",
+    "transitionIn": "Appears: effect",
+    "transitionMs": "Time (ms)",
+    "transitionOut": "Leaves: effect",
+    "valueStyle": "Value style",
+    "visibleEntries": "Entries shown at once",
     "width": "Width"
   },
   "input": {
+    "create": "Create it",
     "dropHint": "…or drag and drop it here",
     "empty": "That folder is empty.",
     "folderLabel": "Open a screenpack folder (the one with screenpack.json in it)",
+    "newName": "Or name a new screenpack, made from the default one",
+    "noName": "Give the new screenpack a name first.",
     "noScreenpack": "No screenpack.json in that folder. A screenpack is a folder with a screenpack.json at its top.",
     "or": "or",
     "readError": "A file could not be read: {{message}}",
@@ -86,7 +127,8 @@
     "winner": "Winner"
   },
   "problems": {
-    "more": "and {{count}} more"
+    "more": "and {{count}} more",
+    "open": "Show the field"
   },
   "save": {
     "refused": "The screenpack was not saved, because what you changed would not load:",
@@ -113,7 +155,7 @@
   },
   "shell": {
     "aspect": "Shape of the picture",
-    "borrowed": "This screen comes from the default screenpack: you see it as the game draws it, but it cannot be changed here yet.",
+    "borrowed": "This screen comes from the default screenpack: you see it as the game draws it. Make it yours to change it.",
     "discard": {
       "discard": "Discard and open",
       "heading": "Discard your changes?",
@@ -122,6 +164,9 @@
     },
     "drawFailed": "The picture could not be drawn: {{error}}",
     "fields": "Fields",
+    "madeMine": "{{screen}} is now the screenpack's own. Files copied with it: {{files}}",
+    "makeMine": "Make this screen mine",
+    "noFiles": "none",
     "openAnother": "Open another screenpack…",
     "openHeading": "Open another screenpack",
     "picture": "Picture",
@@ -131,13 +176,16 @@
     "shortcuts": "Shortcuts",
     "shortcutsHeading": "Keyboard shortcuts",
     "state": {
-      "title": "Phase",
-      "select": "Players",
       "menu": "Menu",
-      "pressStart": "Press start",
       "onePlayer": "One player",
+      "pressStart": "Press start",
+      "select": "Players",
+      "title": "Phase",
       "twoPlayers": "Two players"
     },
+    "tabFields": "Fields",
+    "tabSounds": "Sounds",
+    "tabStyles": "Text styles",
     "unsaved": "Unsaved changes"
   },
   "shortcuts": {
@@ -146,5 +194,46 @@
     "sectionLabel": "Keyboard Shortcuts",
     "shiftArrows": "Shift + arrow keys: move it by 10 units",
     "tab": "Tab, Shift + Tab: choose the next or previous part of the picture"
+  },
+  "sounds": {
+    "heading": "Menu sounds",
+    "loopStart": "Loop starts at (ms)",
+    "musicFile": "Music file",
+    "musicHeading": "Menu music",
+    "name": {
+      "cancel": "Choice cancelled",
+      "confirm": "Choice confirmed",
+      "error": "Error",
+      "move": "Cursor moves"
+    },
+    "noMusic": "This screenpack plays no music in its menus.",
+    "play": "Play",
+    "playNamed": "Play: {{name}}",
+    "volume": "Volume (0 to 1)"
+  },
+  "styles": {
+    "add": "Add a style",
+    "align": "Alignment",
+    "align.center": "Centre",
+    "align.left": "Left",
+    "align.right": "Right",
+    "choose": "Text style",
+    "colour": "Colour",
+    "font": "Font",
+    "newName": "Name of a new style",
+    "none": "This screenpack has no text style yet.",
+    "ofScreen": "{{id}} (this screen)",
+    "outline": "Outline",
+    "outlineColour": "Outline colour",
+    "outlineWidth": "Outline width",
+    "sample": "The quick brown fox",
+    "screenOnly": "Only this screen's own parts use it",
+    "shadow": "Shadow",
+    "shadowColour": "Shadow colour",
+    "shadowX": "Shadow across",
+    "shadowY": "Shadow down",
+    "size": "Size (units of the picture's height)",
+    "uppercase": "Capital letters",
+    "where": "Where"
   }
 }

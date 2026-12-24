@@ -31,7 +31,7 @@ src/
 ├── document/          # the open screenpack (store with a clean snapshot), the shared undo/redo stack
 ├── input/             # folder gathering, finding the screenpack in it, opening it or the default
 ├── preview/           # the picture: painter (draw list -> canvas), asset store, pointer/keyboard, interaction helpers
-├── editor/            # steps of the history (move, resize, field), fields panel, save, undo/redo buttons
+├── editor/            # steps of the history, the form controls and panels (fields, text styles, sounds), files, make a screen mine, save, undo/redo buttons
 ├── shell/             # launch screen, workspace (toolbar, three panes), labels in words, problems list, theme
 ├── shortcuts/         # Save, Undo, Redo on the kit's ShortcutManager, rebind panel
 └── i18n/              # EN and FR catalogs

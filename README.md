@@ -10,6 +10,9 @@ Available now (0.1.0): open, see, place, save.
 - A large picture of each screen, laid out by the library as the game lays it out (units, anchors, pivots, offsets, menus, transitions), with sample content: menus with entries, a roster, stand-ins for portraits.
 - The picture can be shown at 16:9 or 4:3, and in a state: the title's prompt or menu, the select with one player or two.
 - Choose a part by click, in the list, or with Tab; it is outlined. Move it by drag or arrow keys (1 unit, 10 with Shift): its anchor is kept, its offset is written. Resize it from the corner where it has a size. Its fields are beside, in words. One undo step per gesture.
+- Forms in words for what a creator changes first: text styles (with a sample), colours, opacity, images (from the folder or your computer), sprite frames, menu sounds and music, menus (spacing, entries shown, order, hidden), the title's demo, a screen's transitions.
+- A screen taken from the default screenpack is made yours with one button; a new screenpack starts from a name.
+- A problem of a save opens the field it is about.
 - Save writes only the files that changed, over the original bytes: comments, spacing, order and line endings stay. Written into the screenpack's folder where the browser allows it, downloaded otherwise.
 - English and French, light and dark theme, remappable Save/Undo/Redo shortcuts.
 <!-- vibe:end:features -->

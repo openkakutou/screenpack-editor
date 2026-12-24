@@ -1,0 +1,343 @@
+import "@openkakutou/web-ui-kit";
+import { CommandStack } from "@openkakutou/web-ui-kit";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  getScreenpackDocument,
+  resetScreenpackDocumentForTests,
+} from "../document/screenpack-document-store.ts";
+import { openDefaultScreenpack } from "../input/open-screenpack.ts";
+import { getAt } from "../model/edit-path.ts";
+import { screenpackWasmTestOptions as bridgeOptions } from "../wasm/screenpack-wasm-test-options.ts";
+import type { FileMap, Model } from "../wasm/types.ts";
+import { renderFieldsPanel } from "./fields-panel.ts";
+import type { FormContext } from "./form-context.ts";
+import { saveCurrentScreenpack } from "./save.ts";
+import { renderSoundsPanel } from "./sounds-panel.ts";
+import { type StylesPanelView, renderStylesPanel } from "./styles-panel.ts";
+
+let model: Model;
+let stack: CommandStack;
+let edited: ReturnType<typeof vi.fn>;
+
+beforeEach(async () => {
+  resetScreenpackDocumentForTests();
+  expect((await openDefaultScreenpack({ bridgeOptions })).status).toBe(
+    "opened",
+  );
+  const doc = getScreenpackDocument();
+  if (doc === null) throw new Error("no document");
+  model = doc.model;
+  stack = new CommandStack();
+  edited = vi.fn();
+});
+
+function context(): FormContext {
+  return {
+    model,
+    stack,
+    onEdited: edited as never,
+    files: () => getScreenpackDocument()?.files ?? {},
+    readBytes: async () => new Uint8Array([9, 9]),
+  };
+}
+
+function change(
+  root: HTMLElement,
+  field: string,
+  detail: unknown,
+  selector = "",
+): void {
+  const target =
+    root.querySelector(`[data-field="${field}"] ${selector}`.trim()) ??
+    root.querySelector(`[data-field="${field}"]`);
+  if (target === null) throw new Error(`no field ${field}`);
+  target.dispatchEvent(
+    new CustomEvent("wuik-change", { detail, bubbles: true }),
+  );
+}
+
+/** Saves, and gives the changed files with the number of lines that differ in each. */
+async function save(): Promise<Record<string, number>> {
+  const doc = getScreenpackDocument();
+  const before = { ...doc?.files } as FileMap;
+  const added = new Set(doc?.added);
+  const written: FileMap = {};
+  const outcome = await saveCurrentScreenpack({
+    write: async (changed) => {
+      Object.assign(written, changed);
+    },
+    bridgeOptions,
+  });
+  expect(outcome, JSON.stringify(outcome)).toMatchObject({ status: "saved" });
+  const lines: Record<string, number> = {};
+  for (const [path, bytes] of Object.entries(written)) {
+    const old = before[path];
+    if (old === undefined || added.has(path)) {
+      lines[path] = -1;
+      continue;
+    }
+    const a = new TextDecoder().decode(old).split("\n");
+    const b = new TextDecoder().decode(bytes).split("\n");
+    lines[path] =
+      b.length === a.length
+        ? b.filter((line, i) => line !== a[i]).length
+        : Number.NaN;
+  }
+  return lines;
+}
+
+describe("the fields of a part", () => {
+  it("chooses another image of the folder: one step, one line of one file", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/logo",
+      screen: "title",
+      editable: true,
+    });
+
+    change(root, "image", { value: "images/grid.png" }, "wuik-select");
+
+    expect(getAt(model, ["screens", "title", "logo", "image"])).toBe(
+      "images/grid.png",
+    );
+    expect(await save()).toEqual({ "screens/title.json": 1 });
+  });
+
+  it("takes an image from the computer: added to the folder, pointed at, one step, written with the JSON", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/logo",
+      screen: "title",
+      editable: true,
+    });
+    const button = root.querySelector("wuik-file-button") as HTMLElement;
+
+    button.dispatchEvent(
+      new CustomEvent("wuik-files-selected", {
+        detail: { files: [new File(["x"], "My logo.png")], rejected: [] },
+        bubbles: true,
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(getAt(model, ["screens", "title", "logo", "image"])).toBe(
+        "images/My-logo.png",
+      ),
+    );
+
+    expect(getScreenpackDocument()?.added.has("images/My-logo.png")).toBe(true);
+    expect(await save()).toEqual({
+      "screens/title.json": 1,
+      "images/My-logo.png": -1,
+    });
+    stack.undo();
+    expect(getAt(model, ["screens", "title", "logo", "image"])).toBe(
+      "images/logo.png",
+    );
+  });
+
+  it("changes the opacity of an element, and full opacity clears it", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/background/1",
+      screen: "title",
+      editable: true,
+    });
+
+    change(root, "opacity", { value: 0.3 });
+
+    expect(
+      getAt(model, ["screens", "title", "background", "1", "opacity"]),
+    ).toBe(0.3);
+    expect(await save()).toEqual({ "screens/title.json": 1 });
+  });
+
+  it("changes a menu's spacing and the entries shown, and its order and hidden lists", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/menu",
+      screen: "title",
+      editable: true,
+    });
+
+    change(root, "spacing", { value: "8" });
+    change(root, "visibleEntries", { value: "4" });
+    change(root, "hidden", { value: "training" });
+
+    expect(getAt(model, ["screens", "title", "menu", "spacing"])).toBe(8);
+    expect(getAt(model, ["screens", "title", "menu", "visibleEntries"])).toBe(
+      4,
+    );
+    expect(getAt(model, ["screens", "title", "menu", "hidden"])).toEqual([
+      "training",
+    ]);
+    expect(Object.keys(await save())).toEqual(["screens/title.json"]);
+  });
+
+  it("changes the style of a text part among the screenpack's styles", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/pressStart",
+      screen: "title",
+      editable: true,
+    });
+    const options = [
+      ...root.querySelectorAll('[data-field="style"] option'),
+    ].map((o) => (o as HTMLOptionElement).value);
+
+    expect(options.length).toBeGreaterThan(1);
+    change(root, "style", {
+      value: options[0] === "heading" ? options[1] : options[0],
+    });
+
+    expect(getAt(model, ["screens", "title", "pressStart", "style"])).not.toBe(
+      "heading",
+    );
+  });
+
+  it("shows the demo and the transitions of a screen when no part is chosen, and edits them", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: null,
+      screen: "title",
+      editable: true,
+    });
+
+    change(root, "demo.idleMs", { value: "20000" });
+    change(root, "transition.in.ms", { value: "500" });
+
+    expect(getAt(model, ["screens", "title", "demo", "idleMs"])).toBe(20000);
+    expect(getAt(model, ["screens", "title", "transition", "in", "ms"])).toBe(
+      500,
+    );
+    expect(Object.keys(await save())).toEqual(["screens/title.json"]);
+  });
+
+  it("only shows the fields of a screen that is not the person's own", () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/logo",
+      screen: "title",
+      editable: false,
+    });
+
+    expect(root.querySelector("wuik-select")).toBeNull();
+    expect(root.textContent).toContain("default screenpack");
+  });
+});
+
+describe("the text styles", () => {
+  function panel(): { root: HTMLElement; view: StylesPanelView } {
+    const root = document.createElement("div");
+    const view: StylesPanelView = { chosen: null };
+    const draw = (): void =>
+      renderStylesPanel(root, {
+        ...context(),
+        screen: "title",
+        view,
+        family: () => undefined,
+        unitPx: () => 4.5,
+        ensureFont: () => undefined,
+        redraw: draw,
+      });
+    draw();
+    return { root, view };
+  }
+
+  it("lists the styles, shows a sample of the chosen one and its fields", () => {
+    const { root, view } = panel();
+
+    expect(view.chosen).toMatch(/^root:/);
+    expect(root.querySelector(".styles__sample")?.textContent).toBe(
+      "The quick brown fox",
+    );
+    for (const field of [
+      "font",
+      "size",
+      "color",
+      "align",
+      "uppercase",
+      "outline",
+      "shadow",
+    ]) {
+      expect(
+        root.querySelector(`[data-field="${field}"]`),
+        field,
+      ).not.toBeNull();
+    }
+  });
+
+  it("changes a style's size and colour: one line each of the root file", async () => {
+    const { root, view } = panel();
+    const id = (view.chosen ?? "").slice("root:".length);
+
+    change(root, "size", { value: "4.5" });
+    change(root, "color", { value: "#00ff00" }, "wuik-color-picker");
+
+    expect(getAt(model, ["textStyles", id, "size"])).toBe(4.5);
+    expect(getAt(model, ["textStyles", id, "color"])).toBe("#00ff00");
+    const lines = await save();
+    expect(Object.keys(lines)).toEqual(["screenpack.json"]);
+  });
+
+  it("turns an outline and a shadow on and off, with fields for their colour and size once on", () => {
+    const { root, view } = panel();
+    const id = (view.chosen ?? "").slice("root:".length);
+    const had =
+      getAt(model, ["textStyles", id, "outline"]) !== null &&
+      getAt(model, ["textStyles", id, "outline"]) !== undefined;
+
+    change(root, "outline", { checked: !had });
+
+    expect(
+      getAt(model, ["textStyles", id, "outline"]) !== undefined &&
+        getAt(model, ["textStyles", id, "outline"]) !== null,
+    ).toBe(!had);
+  });
+
+  it("adds a style of its own name, which is then the one chosen", () => {
+    const { root, view } = panel();
+
+    change(root, "newStyle", { value: "fancy" });
+    (root.querySelector('[data-action="add-style"]') as HTMLElement).click();
+
+    expect(getAt(model, ["textStyles", "fancy", "size"])).toBe(3);
+    expect(view.chosen).toBe("root:fancy");
+    stack.undo();
+    expect(getAt(model, ["textStyles", "fancy"])).toBeUndefined();
+  });
+});
+
+describe("the sounds", () => {
+  it("lists the menu sounds and the music, plays one, and chooses another file", async () => {
+    const root = document.createElement("div");
+    const play = vi.fn();
+    renderSoundsPanel(root, { ...context(), play });
+
+    (root.querySelector('[data-action="play-sound"]') as HTMLElement).click();
+    change(root, "sound.move", { value: "sounds/tick.ogg" }, "wuik-select");
+
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play.mock.calls[0][0]).toBeInstanceOf(Uint8Array);
+    expect(root.querySelector('[data-field="music.file"]')).not.toBeNull();
+    expect(getAt(model, ["sounds", "move"])).toBe("sounds/tick.ogg");
+    expect(await save()).toEqual({ "screenpack.json": 1 });
+  });
+
+  it("changes the music's volume and the point its loop starts at", () => {
+    const root = document.createElement("div");
+    renderSoundsPanel(root, context());
+
+    change(root, "music.volume", { value: "0.5" });
+    change(root, "music.loopStartMs", { value: "1200" });
+
+    expect(getAt(model, ["music", "volume"])).toBe(0.5);
+    expect(getAt(model, ["music", "loopStartMs"])).toBe(1200);
+  });
+});

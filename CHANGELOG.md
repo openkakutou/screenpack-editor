@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Forms for what a creator changes first, each field one step of the history, seen at once on the picture, and saved as its own lines:
+  - the text styles (font, size, colour with its opacity, alignment, capitals, outline, shadow) in a tab of their own, with a sample at the size the picture has, and a way to add a style;
+  - the colour of a rectangle or a text, the opacity of an element, its image (chosen among the images of the folder or added from the computer; the file is written by the next save), the frame or animation it shows from its sprite sheet;
+  - the sounds of the menus and the menu music, listed, played, chosen among the sound files of the folder or added;
+  - a menu's spacing, entries shown at once, direction, styles, and the order and the hidden entries; the same for each side of the team menu; the title's demo; a screen's transitions.
+- A screen taken from the default screenpack is made the screenpack's own by one button: the screen is copied with the images, sprite sheets, fonts, sounds and text styles it names that the screenpack lacks; one undo step.
+- A new screenpack from a name, made from the default one; the first save writes all its files.
+- A problem of a refused save or of a drawing that failed has a button that opens its screen, part and field (or its text style, or its sound).
+- An accessibility snapshot per part of the app (`tests/visual/aria-tree.spec.ts`), and `tools/fidelity/`: the game's own build driven with scripted keys, its captures laid against `screenpack/view`'s layout.
+
+### Changed
+
+- `@openkakutou/web-ui-kit` 0.28.0.
+- A save writes the files added since the last one (images, fonts, sounds) with the changed JSON; a screenpack with only an added file is unsaved.
+
+### Added
+
 - The picture's shape is chosen (16:9 or 4:3, the game's web captures are 4:3), and so is the state shown: the title before or after "press start", the character select with one player or two. Needs `screenpack` with `draw`'s state argument.
 
 ### Changed

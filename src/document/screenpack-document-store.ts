@@ -13,7 +13,9 @@ export interface ScreenpackDocument {
   /** The screens (and parts, "screen/part") the screenpack leaves to the default one. */
   fromDefault: string[];
   /** Where it came from: a folder the person opened, or the game's default screenpack. */
-  origin: "folder" | "default";
+  origin: "folder" | "default" | "new";
+  /** The files added since the last save (an image, a sound): the library writes JSON only, these are written too. */
+  added: Set<string>;
 }
 
 let current: ScreenpackDocument | null = null;
@@ -45,13 +47,17 @@ export function setScreenpackDocument(doc: ScreenpackDocument): void {
 }
 
 export function hasUnsavedScreenpackChanges(): boolean {
-  return current !== null && JSON.stringify(current.model) !== cleanSnapshot;
+  return (
+    current !== null &&
+    (JSON.stringify(current.model) !== cleanSnapshot || current.added.size > 0)
+  );
 }
 
 /** The files written are now what the model says: nothing is left to save. */
 export function markScreenpackSaved(): void {
   if (current !== null) {
     cleanSnapshot = JSON.stringify(current.model);
+    current.added.clear();
   }
   notifyScreenpackDocumentChanged();
 }

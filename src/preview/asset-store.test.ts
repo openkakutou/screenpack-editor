@@ -87,6 +87,26 @@ describe("AssetStore", () => {
     );
   });
 
+  it("loads a font by its id for a sample, and only then says its family", async () => {
+    const { assets, loadFont } = store();
+
+    expect(assets.loadedFamily(0, "body")).toBeUndefined();
+    const loaded = await assets.ensureFont(0, "body");
+
+    expect(loaded).toBe(true);
+    expect(loadFont).toHaveBeenCalledWith(
+      assets.family(0, "body"),
+      new Uint8Array([2]),
+    );
+    expect(assets.loadedFamily(0, "body")).toBe(assets.family(0, "body"));
+  });
+
+  it("says a font that is not in the folder is not loaded", async () => {
+    const { assets } = store();
+
+    expect(await assets.ensureFont(0, "missing")).toBe(false);
+  });
+
   it("does not stop at a file that is missing or that cannot be decoded: the picture is just without it", async () => {
     const { assets } = store({
       loadBitmap: async () => {

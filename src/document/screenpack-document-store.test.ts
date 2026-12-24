@@ -17,7 +17,14 @@ function document_(): ScreenpackDocument {
     fonts: {},
     screens: { title: { logo: { offset: [0, 14] } } },
   };
-  return { name: "Mine", files: {}, model, fromDefault: [], origin: "folder" };
+  return {
+    name: "Mine",
+    files: {},
+    model,
+    fromDefault: [],
+    origin: "folder",
+    added: new Set(),
+  };
 }
 
 beforeEach(() => resetScreenpackDocumentForTests());
@@ -48,6 +55,18 @@ describe("the document store", () => {
     markScreenpackSaved();
 
     expect(hasUnsavedScreenpackChanges()).toBe(false);
+  });
+
+  it("is dirty for a file added though the model did not change, and clean after a save", () => {
+    const doc = document_();
+    setScreenpackDocument(doc);
+
+    doc.added.add("images/new.png");
+    expect(hasUnsavedScreenpackChanges()).toBe(true);
+    markScreenpackSaved();
+
+    expect(hasUnsavedScreenpackChanges()).toBe(false);
+    expect(doc.added.size).toBe(0);
   });
 
   it("tells its listeners when the document is replaced or edited, until they stop", () => {

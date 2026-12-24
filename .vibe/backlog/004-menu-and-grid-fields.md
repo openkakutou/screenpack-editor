@@ -1,11 +1,12 @@
 ---
 status: todo
 ---
-# Menus, the demo, the team menu and the character grid in forms
+# Menus on the picture, the character grid and the team menu's modes
 
 ## Description
-The title demo, the team menu modes, sort and random cell, and a menu's order, hidden and flagged entries are lists of ids, not places: edit them in forms. Drag menu entries to set spacing and visible entries on the picture.
+A menu's spacing, entries shown, direction, styles, order and hidden entries, each side of the team menu's order and hidden, and the title's demo are forms now. Still to do: dragging menu entries on the picture to set `spacing` and `visibleEntries`; the character grid's own fields (columns, rows, cell size, spacing, random cell, sort); the team menu's modes and count.
 
 ## Acceptance Criteria
-- [ ] forms for these fields
 - [ ] spacing and visibleEntries by dragging on the picture
+- [ ] forms for the grid and the select's sort rule
+- [ ] the team menu's count and title parts

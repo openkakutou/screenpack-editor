@@ -1,0 +1,67 @@
+- heading "Fields" [level=2]
+- tablist:
+  - tab "Fields"
+  - tab "Text styles"
+  - tab "Sounds" [selected]
+- tabpanel:
+  - heading "Menu sounds" [level=3]
+  - text: Cursor moves
+  - combobox "Cursor moves":
+    - option "sounds/cancel.ogg"
+    - option "sounds/confirm.ogg"
+    - option "sounds/error.ogg"
+    - option "sounds/gameover.ogg"
+    - option "sounds/move.ogg" [selected]
+    - option "sounds/theme.ogg"
+    - option "sounds/tick.ogg"
+  - button "Add from your computer…"
+  - 'button "Play: Cursor moves"'
+  - text: Choice confirmed
+  - combobox "Choice confirmed":
+    - option "sounds/cancel.ogg"
+    - option "sounds/confirm.ogg" [selected]
+    - option "sounds/error.ogg"
+    - option "sounds/gameover.ogg"
+    - option "sounds/move.ogg"
+    - option "sounds/theme.ogg"
+    - option "sounds/tick.ogg"
+  - button "Add from your computer…"
+  - 'button "Play: Choice confirmed"'
+  - text: Choice cancelled
+  - combobox "Choice cancelled":
+    - option "sounds/cancel.ogg" [selected]
+    - option "sounds/confirm.ogg"
+    - option "sounds/error.ogg"
+    - option "sounds/gameover.ogg"
+    - option "sounds/move.ogg"
+    - option "sounds/theme.ogg"
+    - option "sounds/tick.ogg"
+  - button "Add from your computer…"
+  - 'button "Play: Choice cancelled"'
+  - text: Error
+  - combobox "Error":
+    - option "sounds/cancel.ogg"
+    - option "sounds/confirm.ogg"
+    - option "sounds/error.ogg" [selected]
+    - option "sounds/gameover.ogg"
+    - option "sounds/move.ogg"
+    - option "sounds/theme.ogg"
+    - option "sounds/tick.ogg"
+  - button "Add from your computer…"
+  - 'button "Play: Error"'
+  - heading "Menu music" [level=3]
+  - text: Music file
+  - combobox "Music file":
+    - option "sounds/cancel.ogg"
+    - option "sounds/confirm.ogg"
+    - option "sounds/error.ogg"
+    - option "sounds/gameover.ogg"
+    - option "sounds/move.ogg"
+    - option "sounds/theme.ogg" [selected]
+    - option "sounds/tick.ogg"
+  - button "Add from your computer…"
+  - 'button "Play: Music file"'
+  - text: Volume (0 to 1)
+  - spinbutton "Volume (0 to 1)": "0.6"
+  - text: Loop starts at (ms)
+  - spinbutton "Loop starts at (ms)": "0"

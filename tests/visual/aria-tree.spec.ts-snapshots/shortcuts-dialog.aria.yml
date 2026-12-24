@@ -1,0 +1,22 @@
+- dialog:
+  - text: Keyboard shortcuts
+  - button "Keyboard Shortcuts" [expanded]
+  - text: Save Ctrl+S
+  - button "Rebind Save"
+  - button "Swap"
+  - button "Cancel"
+  - text: Undo Ctrl+Z
+  - button "Rebind Undo"
+  - button "Swap"
+  - button "Cancel"
+  - text: Redo Ctrl+Y
+  - button "Rebind Redo"
+  - button "Swap"
+  - button "Cancel"
+  - status
+  - list:
+    - listitem: "Tab, Shift + Tab: choose the next or previous part of the picture"
+    - listitem: "Arrow keys: move the chosen part by 1 unit"
+    - listitem: "/Shift \\+ arrow keys: move it by \\d+ units/"
+    - listitem: "Escape: cancel a drag in progress, or choose no part"
+  - button "Close"

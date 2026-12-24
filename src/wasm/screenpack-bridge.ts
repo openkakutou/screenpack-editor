@@ -236,3 +236,18 @@ export async function drawScreen(
   }
   return { ok: true, drawing: JSON.parse(raw.drawing) as Drawing };
 }
+
+export type Created = { ok: true; files: FileMap } | Failure;
+
+/** Writes a screenpack that has no files yet from its model: the JSON files, laid out and checked. */
+export async function createScreenpack(
+  model: Model,
+  options: ScreenpackBridgeOptions = {},
+): Promise<Created> {
+  const api = await ready(options);
+  const raw = api.create(JSON.stringify(model));
+  if (raw.error !== null || raw.files === null) {
+    return failure(raw);
+  }
+  return { ok: true, files: raw.files };
+}

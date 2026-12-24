@@ -1,0 +1,30 @@
+- heading "Fields" [level=2]
+- tablist:
+  - tab "Fields" [selected]
+  - tab "Text styles"
+  - tab "Sounds"
+- tabpanel:
+  - paragraph: Choose a part on the picture or in the list to see its fields.
+  - heading "This screen" [level=3]
+  - switch "Demo when idle" [checked]
+  - text: Demo when idle Idle time before the demo (ms)
+  - spinbutton "Idle time before the demo (ms)": /\d+/
+  - text: Length of a demo fight (ms)
+  - spinbutton "Length of a demo fight (ms)": /\d+/
+  - switch "Show the lifebar in the demo"
+  - text: "Show the lifebar in the demo Appears: effect"
+  - 'combobox "Appears: effect"':
+    - option "None"
+    - option "Fade" [selected]
+    - option "Slide"
+    - option "Scale"
+  - text: Time (ms)
+  - spinbutton "Time (ms)": /\d+/
+  - text: "Leaves: effect"
+  - 'combobox "Leaves: effect"':
+    - option "None"
+    - option "Fade" [selected]
+    - option "Slide"
+    - option "Scale"
+  - text: Time (ms)
+  - spinbutton "Time (ms)": /\d+/
