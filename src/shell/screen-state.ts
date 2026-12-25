@@ -1,5 +1,5 @@
 // What a screen can be shown as: the title before and after "press start", the select with one player or
-// two, the screens that have a winner with each side winning. Other screens have a single state.
+// two or a team menu open, the screens that have a winner with each side winning. Other screens have a single state.
 import { t } from "../i18n/i18n.ts";
 import type { DrawState } from "../wasm/screenpack-bridge.ts";
 import type { ScreenName } from "../wasm/types.ts";
@@ -18,6 +18,8 @@ export function stateChoices(screen: ScreenName): [string, string][] {
     return [
       ["2", t("shell.state.twoPlayers", "Two players")],
       ["1", t("shell.state.onePlayer", "One player")],
+      ["team1", t("shell.state.team1", "Player 1's team menu")],
+      ["team2", t("shell.state.team2", "Player 2's team menu")],
     ];
   }
   if (WINNER_SCREENS.includes(screen)) {
@@ -33,6 +35,8 @@ export function stateChoices(screen: ScreenName): [string, string][] {
 export function stateOf(screen: ScreenName, value: string): DrawState {
   if (value === "pressStart") return { pressStart: true };
   if (WINNER_SCREENS.includes(screen)) return { side: value === "2" ? 2 : 1 };
+  if (value === "team1") return { teamMenu: 1 };
+  if (value === "team2") return { teamMenu: 2 };
   if (value === "1") return { players: 1 };
   return {};
 }

@@ -5,8 +5,9 @@
     - status
   - paragraph: or
   - button "Start from the game's default screenpack"
-  - textbox "*"
-  - button
+  - text: Or name a new screenpack, made from the default one
+  - textbox "Or name a new screenpack, made from the default one"
+  - button "Create it"
   - status:
     - paragraph
   - button "Close"

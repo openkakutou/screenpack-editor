@@ -42,6 +42,12 @@ function outcomeText(outcome: OpenOutcome): string {
         "input.noScreenpack",
         "No screenpack.json in that folder. A screenpack is a folder with a screenpack.json at its top.",
       );
+    case "other-format":
+      return t(
+        "input.otherFormat",
+        "{{file}} is a MUGEN or Ikemen GO screenpack. This editor makes OpenKakutou screenpacks, another format: it cannot open or convert that one.",
+        { file: outcome.file },
+      );
     case "several":
       return t(
         "input.several",
@@ -118,6 +124,11 @@ export function renderScreenpackInput(
       "input.startDefault",
       "Start from the game's default screenpack",
     );
+    newName.setAttribute(
+      "label",
+      t("input.newName", "Or name a new screenpack, made from the default one"),
+    );
+    createButton.textContent = t("input.create", "Create it");
     message.textContent = busy
       ? t("input.reading", "Reading the screenpack…")
       : last === null

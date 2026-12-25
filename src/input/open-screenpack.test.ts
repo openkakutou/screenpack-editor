@@ -52,6 +52,30 @@ describe("openScreenpackFolder", () => {
     expect(doc?.fromDefault).toEqual(["victory"]);
   });
 
+  it("keeps the remarks of the library on a screenpack that opens: a part no longer used", async () => {
+    const files = await pickedFolder("", (map) => {
+      const options = new TextDecoder().decode(map["screens/options.json"]);
+      map["screens/options.json"] = Uint8Array.from(
+        new TextEncoder().encode(
+          options.replace(
+            '"formatVersion": 1,',
+            '"formatVersion": 1,\n  "tabs": { "anchor": "top" },',
+          ),
+        ),
+      );
+    });
+
+    const outcome = await openScreenpackFolder(files, { bridgeOptions });
+
+    expect(outcome).toEqual({ status: "opened" });
+    expect(getScreenpackDocument()?.remarks).toEqual([
+      expect.objectContaining({
+        file: "screens/options.json",
+        reason: expect.stringContaining("no longer used"),
+      }),
+    ]);
+  });
+
   it("says there is no screenpack in a folder without screenpack.json, and opens nothing", async () => {
     const outcome = await openScreenpackFolder(
       [{ relativePath: "x/readme.txt", file: new File(["x"], "readme.txt") }],
@@ -59,6 +83,24 @@ describe("openScreenpackFolder", () => {
     );
 
     expect(outcome).toEqual({ status: "no-screenpack" });
+    expect(getScreenpackDocument()).toBeNull();
+  });
+
+  it("says a MUGEN or Ikemen GO screenpack is of another format, and opens nothing", async () => {
+    const outcome = await openScreenpackFolder(
+      ["data/System.def", "data/select.def", "data/system.sff"].map(
+        (relativePath) => ({
+          relativePath,
+          file: new File(["x"], relativePath.slice(5)),
+        }),
+      ),
+      { bridgeOptions },
+    );
+
+    expect(outcome).toEqual({
+      status: "other-format",
+      file: "data/System.def",
+    });
     expect(getScreenpackDocument()).toBeNull();
   });
 

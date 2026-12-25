@@ -206,6 +206,8 @@ export async function defaultScreenpackFiles(
 export interface DrawState {
   pressStart?: boolean;
   players?: 1 | 2;
+  /** The side whose team menu is open on the select (a library before v0.18.0 always draws player 1's). */
+  teamMenu?: 1 | 2;
   /** The side that won (results, victory) or that continues (continue). */
   side?: 1 | 2;
 }

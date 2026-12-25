@@ -13,6 +13,14 @@ export type RootResult =
   | { status: "none" }
   | { status: "empty" };
 
+/** The file of a MUGEN or Ikemen GO screenpack, which is of another format, when the files hold one. */
+export function otherFormatFile(files: readonly GatheredFile[]): string | null {
+  const found = files.find((file) =>
+    /(^|\/)system\.def$/i.test(file.relativePath),
+  );
+  return found?.relativePath ?? null;
+}
+
 function depth(path: string): number {
   return path.split("/").length;
 }

@@ -42,9 +42,12 @@ afterEach(() => {
 
 async function open(
   writer = vi.fn(async (_c: FileMap, _r: string[]) => undefined),
+  origin: "folder" | "default" = "folder",
 ) {
   const outcome = await openDefaultScreenpack({ bridgeOptions });
   expect(outcome.status).toBe("opened");
+  const doc = getScreenpackDocument();
+  if (doc !== null) doc.origin = origin;
   const root = document.createElement("div");
   document.body.appendChild(root);
   workspace = renderWorkspaceShell(root, "0.0.0", { bridgeOptions, writer });
@@ -317,5 +320,110 @@ describe("the workspace", () => {
 
     const row = root.querySelector('[data-screen="options"]') as HTMLElement;
     expect(row.shadowRoot?.activeElement).toBe(rowButton("options"));
+  });
+
+  it("lists every element of a screen, those the picture does not show too, and opens their fields", async () => {
+    const { root } = await open();
+    (root.querySelector('[data-screen="results"]') as HTMLElement).click();
+    await vi.waitFor(() =>
+      expect(root.querySelector('[data-part="results/menu"]')).not.toBeNull(),
+    );
+
+    const rows = [
+      ...root.querySelectorAll<HTMLElement>('[data-part^="results/back"]'),
+    ].map((row) => row.dataset.part);
+    expect(rows).toEqual(
+      Array.from({ length: 12 }, (_, i) => `results/background/${i}`),
+    );
+    // Shown when player 2 won; the picture shows player 1's.
+    const other = root.querySelector(
+      '[data-part="results/background/6"]',
+    ) as HTMLElement;
+    expect(other.querySelector("wuik-tag")?.textContent).toBe("Not shown");
+    other.click();
+    expect(root.querySelector(".fields__heading")?.textContent).toBe(
+      "Background 7",
+    );
+    expect(root.querySelector('[data-field="image"]')).not.toBeNull();
+  });
+
+  it("takes an element away and back with the undo button, the list and the fields following", async () => {
+    const { root } = await open();
+    (
+      root.querySelector('[data-part="title/background/3"]') as HTMLElement
+    ).click();
+
+    (
+      root.querySelector('[data-action="remove-element"]') as HTMLElement
+    ).click();
+
+    expect(root.querySelector('[data-part="title/background/3"]')).toBeNull();
+    expect(root.querySelector(".fields__heading")?.textContent).toBe(
+      "This screen",
+    );
+    (root.querySelector('[data-action="undo"]') as HTMLElement).click();
+    expect(
+      root.querySelector('[data-part="title/background/3"]'),
+    ).not.toBeNull();
+  });
+
+  it("adds an element to the screen shown and chooses it", async () => {
+    const { root } = await open();
+
+    (root.querySelector('[data-action="add-rect"]') as HTMLElement).click();
+
+    expect(root.querySelector(".fields__heading")?.textContent).toBe(
+      "Background 5",
+    );
+    expect(
+      root
+        .querySelector('[data-part="title/background/4"]')
+        ?.hasAttribute("selected"),
+    ).toBe(true);
+  });
+
+  it("shows the remarks of the library on the screenpack just opened", async () => {
+    const { root } = await open();
+    const doc = getScreenpackDocument();
+    if (doc === null) throw new Error("no document");
+    doc.remarks = [
+      { file: "screens/options.json", path: "/tabs", reason: "not used" },
+    ];
+
+    workspace?.showScreenpack();
+
+    expect(root.querySelector(".workspace__notice")?.textContent).toContain(
+      "screens/options.json: /tabs: not used",
+    );
+  });
+
+  it("follows the name of the screenpack in the toolbar", async () => {
+    const { root } = await open();
+
+    root
+      .querySelector('[data-field="pack.name"]')
+      ?.dispatchEvent(
+        new CustomEvent("wuik-change", { detail: { value: "Sunridge" } }),
+      );
+
+    expect(root.querySelector(".workspace__file-name")?.textContent).toBe(
+      "Sunridge",
+    );
+  });
+
+  it("says how many files a first save wrote and how to play with them, not their names, and the notice closes", async () => {
+    const { root } = await open(undefined, "default");
+    (root.querySelector('[data-action="add-rect"]') as HTMLElement).click();
+
+    (root.querySelector('[data-action="save"]') as HTMLElement).click();
+
+    const notice = root.querySelector(".workspace__notice") as HTMLElement;
+    await vi.waitFor(() => expect(notice.textContent).toContain("Saved"));
+    expect(notice.textContent).not.toContain("screens/versus.json");
+    expect(notice.textContent).toContain("screenpacks");
+    (
+      notice.querySelector('[data-action="close-notice"]') as HTMLElement
+    ).click();
+    expect(notice.childElementCount).toBe(0);
   });
 });

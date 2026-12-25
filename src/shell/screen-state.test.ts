@@ -10,6 +10,8 @@ describe("the states a screen can be shown in", () => {
     expect(stateChoices("characterSelect").map(([value]) => value)).toEqual([
       "2",
       "1",
+      "team1",
+      "team2",
     ]);
   });
 
@@ -23,6 +25,7 @@ describe("the states a screen can be shown in", () => {
   it("turns a choice into the state the picture is drawn in", () => {
     expect(stateOf("title", "pressStart")).toEqual({ pressStart: true });
     expect(stateOf("characterSelect", "1")).toEqual({ players: 1 });
+    expect(stateOf("characterSelect", "team2")).toEqual({ teamMenu: 2 });
     expect(stateOf("results", "2")).toEqual({ side: 2 });
     expect(stateOf("results", "1")).toEqual({ side: 1 });
     expect(stateOf("title", "menu")).toEqual({});

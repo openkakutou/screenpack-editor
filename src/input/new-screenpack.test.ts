@@ -49,6 +49,12 @@ describe("createNewScreenpack", () => {
     expect(hasUnsavedScreenpackChanges()).toBe(false);
   });
 
+  it("does not sign it with the default screenpack's author when none is given", async () => {
+    await createNewScreenpack({ name: "My pack" }, { bridgeOptions });
+
+    expect(getScreenpackDocument()?.model.author).toBe("Anonymous");
+  });
+
   it("refuses a name that is empty, and keeps the screenpack that was open", async () => {
     await createNewScreenpack({ name: "First" }, { bridgeOptions });
 

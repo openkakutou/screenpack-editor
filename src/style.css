@@ -228,6 +228,17 @@ wuik-app-shell {
   background: var(--wuik-color-surface-raised);
 }
 
+.workspace__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wuik-space-3);
+}
+
+.workspace__notice-body {
+  flex: 1;
+  min-width: 0;
+}
+
 .workspace__notice:empty {
   display: none;
 }
@@ -513,6 +524,14 @@ wuik-list-row wuik-tag {
   min-height: 0;
 }
 
+/* Beside the picture, the column scrolls by itself: a low field given the focus scrolled the whole
+   workspace and hid the picture it changes. Under the picture (1100px and less), the workspace scrolls. */
+@media (min-width: 1101px) {
+  .workspace__tab {
+    overflow-y: auto;
+  }
+}
+
 .fields__subheading {
   margin: var(--wuik-space-2) 0 0;
   font-size: var(--wuik-font-size-sm);
@@ -537,6 +556,28 @@ wuik-list-row wuik-tag {
 .sounds__row > .control-file {
   flex: 1;
   min-width: 0;
+}
+
+/* Why the file chosen cannot be used, under the row it was chosen from. */
+.control-file {
+  flex-wrap: wrap;
+}
+
+.control-file__refused {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--wuik-color-danger, var(--wuik-color-text));
+}
+
+.control-file__refused:empty {
+  display: none;
+}
+
+/* What can be done with an element, and the ways to add one. */
+.fields__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wuik-space-2);
 }
 
 .controls__pair {

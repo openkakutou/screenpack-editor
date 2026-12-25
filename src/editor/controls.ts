@@ -5,7 +5,7 @@ import { t } from "../i18n/i18n.ts";
 import { colourParts, joinColour } from "../model/colours.ts";
 import { roundUnits } from "../model/parts.ts";
 import type { FileMap } from "../wasm/types.ts";
-import { ACCEPT, type FileKind, filesOfKind } from "./files.ts";
+import { ACCEPT, type FileKind, filesOfKind, refusalOf } from "./files.ts";
 
 type ValueElement = HTMLElement & { value: string };
 
@@ -233,14 +233,34 @@ export function fileControl(
     "aria-label",
     t("controls.addFileLong", "Add a file from your computer"),
   );
-  add.addEventListener("wuik-files-selected", (event) => {
-    const file = (event as CustomEvent<{ files: File[] }>).detail.files[0];
-    if (file !== undefined) {
-      onAdd(file);
+  const refused = document.createElement("p");
+  refused.className = "control-file__refused";
+  refused.setAttribute("role", "alert");
+  onFileOfKind(add, kind, refused, onAdd);
+  wrap.append(select, add, refused);
+  return wrap;
+}
+
+/** Gives the file chosen with a file button, or says in `refused` why it cannot be used. */
+export function onFileOfKind(
+  button: HTMLElement,
+  kind: FileKind,
+  refused: HTMLElement,
+  onFile: (file: File) => void,
+): void {
+  button.addEventListener("wuik-files-selected", (event) => {
+    // The kit's button checks the file against its `accept` and gives the ones left out in `rejected`.
+    const { files, rejected = [] } = (
+      event as CustomEvent<{ files: File[]; rejected?: File[] }>
+    ).detail;
+    refused.textContent = "";
+    if (rejected.length > 0) {
+      refused.textContent = refusalOf(rejected[0], kind);
+    }
+    if (files.length > 0) {
+      onFile(files[0]);
     }
   });
-  wrap.append(select, add);
-  return wrap;
 }
 
 /** A file's name without its folder, unless another file has the same name: the choice is narrow, the folder is the kind's own. */

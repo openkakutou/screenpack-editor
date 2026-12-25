@@ -9,7 +9,6 @@ import {
 import { getAt } from "../model/edit-path.ts";
 import {
   addFile,
-  addFileAndSet,
   addFileAndSetMany,
   filesOfKind,
   uniquePath,
@@ -77,18 +76,51 @@ describe("addFile", () => {
   });
 });
 
-describe("addFileAndSet", () => {
+describe("a file added a second time", () => {
+  it("is the one of the folder when it is the same, which undo leaves there, and another one when it differs", () => {
+    const stack = new CommandStack();
+    const doc = getScreenpackDocument();
+    if (doc === null) throw new Error("no document");
+    const picture = new Uint8Array([7, 8]);
+    doc.files["images/hills.png"] = picture;
+
+    const same = uniquePath(
+      doc.files,
+      "images",
+      "hills.png",
+      new Uint8Array([7, 8]),
+    );
+    expect(same).toBe("images/hills.png");
+    expect(
+      uniquePath(doc.files, "images", "hills.png", new Uint8Array([7])),
+    ).toBe("images/hills-2.png");
+    addFileAndSetMany(
+      stack,
+      doc.model,
+      same,
+      new Uint8Array([7, 8]),
+      [[["screens", "title", "logo", "image"], same]],
+      () => undefined,
+    );
+    expect(doc.added.has(same)).toBe(false);
+    stack.undo();
+
+    expect(doc.files[same]).toEqual(picture);
+  });
+});
+
+describe("addFileAndSetMany with one field", () => {
   it("adds a file and points a field of the model at it as one step, undo takes both back", () => {
     const stack = new CommandStack();
     const doc = getScreenpackDocument();
     if (doc === null) throw new Error("no document");
 
-    addFileAndSet(
+    addFileAndSetMany(
       stack,
       doc.model,
       "images/new.png",
       new Uint8Array([7]),
-      ["screens", "title", "logo", "image"],
+      [[["screens", "title", "logo", "image"], "images/new.png"]],
       () => undefined,
     );
 

@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The first save of a new screenpack wrote the files it was made from over the edits: what was changed was lost, and the save said it had worked. The edited files are written.
+- A screenpack started from the game's default one was saved without the files that had not changed: the folder was no screenpack and the game skipped it. Its first save writes every file.
+- A save wrote into any folder that was chosen. A whole screenpack now goes in a folder of its own name when the chosen one holds something (the game's `screenpacks` folder), and the changes of an opened one are refused by a folder with no `screenpack.json`.
+- A browser that cannot write into a folder got one download per file, the folders lost: it gets one archive that keeps them.
+- On the launch screen, the box that names a new screenpack had no label and its button no text.
+- A message (a save done or refused) is scrolled to when the workspace is scrolled down to the fields.
+- A picture, a sound or a font of a format the game does not read could be chosen (JPEG, GIF, WAV, MP3), and the save was then refused: the choosers offer PNG and WebP, OGG, TTF and OTF, and say so for any other file.
+- Fields the format refuses are no longer offered: a text on a picture or a rectangle, a colour on a text. "Shown for" is asked only on the results, continue and victory screens: anywhere else it made the element vanish.
+- A still picture chosen for an element that shows a sprite sheet (the select's cursors) takes its place; both were written and the save was refused.
+- A form shows the file just added (it kept naming the one before), and follows the Undo and Redo buttons.
+- The fields scroll in their own column: reaching a low one scrolled the whole workspace and hid the picture.
+- A new screenpack is no longer signed by the author of the default one.
+
+### Added
+
+- What a screen draws of its own is the maker's: add a picture, a rectangle or a text behind or in front of the screen's parts, take one away or all of them, send one back or bring it forward, make it fill the screen. A picture as large as a screen covers it as it is added. Each is one undo step.
+- Every element of a screen is in the list, those the picture does not show too ("Not shown": hidden, or of the side that did not win), so none of the default screenpack's is left behind unseen.
+- An element's "Shown" switch, a picture repeated and moving, a rectangle's round corners.
+- The screenpack's name, author and version.
+- The team menu of each player as a state of the character select (with `screenpack` after v0.17.0; until then the picture always shows player 1's, over the portrait, which the game never does).
+- The remarks of the library on a screenpack that opens (the options' `tabs`, no longer used since `screenpack` v0.17.0).
+- A folder of a MUGEN or Ikemen GO screenpack (`system.def`) is named for what it is: another format, not opened nor converted.
+- After the first save, how to play with the screenpack; the notice can be closed.
+- The two lists of a menu's entries (first, hidden) say when the game does not use them: only the team menu's are read (seen in the game, `docs/fidelity.md`).
+
+### Changed
+
+- `screenpack` v0.17.0 (web and desktop builds) and `@openkakutou/web-ui-kit` 0.29.5.
+- The same picture used on two screens is one file of the screenpack.
+
 ### Added
 
 - An element's "Shown for" field (every case, or only when player 1 or player 2 won or continues), and a text style's "Fit to a width" switch with its width and smallest size: the two new optional fields of the screenpack format. The results, victory and continue screens can be shown as each side winning.
@@ -17,7 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `@openkakutou/web-ui-kit` 0.29.2.
 - The picture of each of the twelve screens and the workspace's baselines are those of the default screenpack's new look (slanted red and blue sides, see screenpack's changelog).
 - `@openkakutou/web-ui-kit` 0.29.0: a position, a size, a grid, a gap and a shadow's offset are the kit's `wuik-field-pair` (one name, two boxes); a colour's and an opacity's names are the kit's `show-label`; the language switcher is named by the kit.
 - A part's fields are in folded sections (look, sprite sheet, sprite sheet editor, transition, menu, grid, the elements it holds), none open; where the part is (its anchor, pivot, position and size) is under the picture, next to the part it moves, in the room the picture left.

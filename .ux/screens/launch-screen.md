@@ -17,4 +17,5 @@ One centred column on the full frame, theme switch and language top right, no to
 | Element | Action | Result |
 |---|---|---|
 | Drop zone | Pick or drop a folder | The folder holding `screenpack.json` nearest its top is read; the workspace opens, or the problems are listed |
+| Drop zone | A folder with a `system.def` | "… is a MUGEN or Ikemen GO screenpack": another format, not opened nor converted |
 | Default button | Click | The library's default screenpack opens |

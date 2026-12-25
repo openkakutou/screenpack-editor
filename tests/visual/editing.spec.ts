@@ -95,3 +95,78 @@ test("a picture added to a sprite sheet becomes a frame cut below the sheet's pi
     "unsaved",
   );
 });
+
+test("a field low in the column is reached without the picture leaving the screen", async ({
+  page,
+}) => {
+  await startFromDefault(page);
+  await page.locator('wuik-list-row[data-screen="characterSelect"]').click();
+  await page
+    .locator('wuik-list-row[data-part="characterSelect/cursor"]')
+    .click();
+  for (const side of ["p1", "p2", "both"]) {
+    await page
+      .locator(`details[data-section="el.${side}"] summary`)
+      .first()
+      .click();
+  }
+  const picture = page.locator(".preview__frame");
+  const before = await picture.boundingBox();
+
+  await page
+    .locator('wuik-select[data-field="both.transition.out.kind"] select')
+    .focus();
+
+  expect(await picture.boundingBox()).toEqual(before);
+});
+
+test("a save is announced where it is seen when the page is scrolled down to the fields", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  // A browser with no folder chooser: the save is one download.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showDirectoryPicker", { value: undefined });
+  });
+  await startFromDefault(page);
+  await page.locator('wuik-button[data-action="remove-all-elements"]').click();
+  await page.locator('[data-field="transition.out.kind"] select').focus();
+
+  const download = page.waitForEvent("download");
+
+  await page.keyboard.press("Control+s");
+
+  expect((await download).suggestedFilename()).toBe("OpenKakutou.zip");
+
+  await expect(page.locator(".workspace__notice")).toBeInViewport();
+});
+
+test("a screen is started from nothing: all its background away, one picture over the whole screen, one undo each", async ({
+  page,
+}) => {
+  await startFromDefault(page);
+  const rows = page.locator('wuik-list-row[data-part^="title/background/"]');
+  await expect(rows).toHaveCount(4);
+
+  await page.locator('wuik-button[data-action="remove-all-elements"]').click();
+  await expect(rows).toHaveCount(0);
+  await page
+    .locator('wuik-file-button[data-field="addPicture"] input[type="file"]')
+    .setInputFiles({
+      name: "tiny.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(PICTURE, "base64"),
+    });
+  await expect(rows).toHaveCount(1);
+  await expect(page.locator(".fields__heading")).toHaveText("Background 1");
+  await page.locator('wuik-button[data-action="fill-screen"]').click();
+  await expect(
+    page.locator('wuik-field-pair[data-field="size"]'),
+  ).toHaveJSProperty("second", "177.8");
+
+  const undo = page.locator('wuik-button[data-action="undo"]');
+  await undo.click();
+  await undo.click();
+  await undo.click();
+  await expect(rows).toHaveCount(4);
+});

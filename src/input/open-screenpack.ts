@@ -12,6 +12,7 @@ import type { FileMap, Problem } from "../wasm/types.ts";
 import type { GatheredFile } from "./folder-entries.ts";
 import {
   findScreenpackRoot,
+  otherFormatFile,
   readScreenpackFiles,
 } from "./screenpack-folder.ts";
 
@@ -20,6 +21,7 @@ export type OpenOutcome =
   | { status: "empty" }
   | { status: "no-name" }
   | { status: "no-screenpack" }
+  | { status: "other-format"; file: string }
   | { status: "several"; roots: string[] }
   | { status: "refused"; message: string; problems: Problem[] }
   | { status: "read-error"; message: string };
@@ -57,6 +59,7 @@ async function openFiles(
     fromDefault: resolved.fromDefault,
     origin,
     added: new Set(),
+    remarks: loaded.warnings,
   });
   return { status: "opened" };
 }
@@ -68,7 +71,11 @@ export async function openScreenpackFolder(
 ): Promise<OpenOutcome> {
   const found = findScreenpackRoot(gathered);
   if (found.status === "empty") return { status: "empty" };
-  if (found.status === "none") return { status: "no-screenpack" };
+  if (found.status === "none") {
+    const other = otherFormatFile(gathered);
+    if (other !== null) return { status: "other-format", file: other };
+    return { status: "no-screenpack" };
+  }
   if (found.status === "several")
     return { status: "several", roots: found.roots };
   let files: FileMap;

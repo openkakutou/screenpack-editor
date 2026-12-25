@@ -94,6 +94,7 @@ describe("makeScreenMine", () => {
     const outcome = await saveCurrentScreenpack({
       write: async (changed) => {
         Object.assign(written, changed);
+        return undefined;
       },
       bridgeOptions,
     });

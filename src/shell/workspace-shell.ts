@@ -9,6 +9,7 @@ import {
   onScreenpackDocumentChange,
 } from "../document/screenpack-document-store.ts";
 import { focusField } from "../editor/controls.ts";
+import { ELEMENT_LISTS, elementAt, elementsOf } from "../editor/elements.ts";
 import { renderFieldsPanel } from "../editor/fields-panel.ts";
 import type { FormContext } from "../editor/form-context.ts";
 import { makeScreenMine } from "../editor/make-mine.ts";
@@ -31,6 +32,7 @@ import {
 import { getI18n, onLocaleChange, t } from "../i18n/i18n.ts";
 import type { OpenOptions } from "../input/open-screenpack.ts";
 import { renderScreenpackInput } from "../input/screenpack-input-view.ts";
+import { asObject } from "../model/edit-path.ts";
 import { findPart } from "../model/parts.ts";
 import { AssetStore } from "../preview/asset-store.ts";
 import { type PreviewHandle, createPreview } from "../preview/preview.ts";
@@ -414,17 +416,15 @@ export function renderWorkspaceShell(
       showParts();
     },
     onProblem(error, problems) {
-      notice.replaceChildren();
       const text = document.createElement("p");
       text.textContent = t(
         "shell.drawFailed",
         "The picture could not be drawn: {{error}}",
         { error },
       );
-      notice.appendChild(text);
       const list = document.createElement("div");
       renderProblems(list, problems, problemActions);
-      notice.appendChild(list);
+      showNotice(text, list);
     },
     bridgeOptions: options.bridgeOptions,
   });
@@ -439,7 +439,7 @@ export function renderWorkspaceShell(
 
   function showFileState(): void {
     const doc = getScreenpackDocument();
-    fileName.textContent = doc?.name ?? "";
+    fileName.textContent = doc?.model.name ?? "";
     const dirty = hasUnsavedScreenpackChanges();
     file.dataset.state = dirty ? "unsaved" : "saved";
     fileState.hidden = !dirty;
@@ -477,8 +477,8 @@ export function renderWorkspaceShell(
       row.addEventListener("click", () => chooseScreen(name));
       screensList.appendChild(row);
       if (name === screen) {
-        for (const part of parts) {
-          screensList.appendChild(partRow(part));
+        for (const { id, shown } of partsOfScreen()) {
+          screensList.appendChild(partRow(id, shown));
         }
       }
     }
@@ -493,14 +493,42 @@ export function renderWorkspaceShell(
     }
   }
 
-  function partRow(part: DrawPart): HTMLElement {
+  // The parts of the screen shown, in the order they are drawn: every element of its own, those the picture
+  // does not show too (hidden, or of the side that lost), and the parts the game fills as drawn.
+  function partsOfScreen(): { id: string; shown: boolean }[] {
+    const drawn = parts.map((part) => part.id);
+    const model = getScreenpackDocument()?.model;
+    const own = model?.screens[screen];
+    if (model === undefined || !own || !isEditable(screen)) {
+      return drawn.map((id) => ({ id, shown: true }));
+    }
+    const [behind, inFront] = ELEMENT_LISTS.map((list) =>
+      elementsOf(model, screen, list).map((_, i) => `${screen}/${list}/${i}`),
+    );
+    const filled = drawn.filter((id) => elementAt(id) === null);
+    const hidden = Object.entries(own)
+      .filter(([, value]) => asObject(value)?.visible === false)
+      .map(([key]) => `${screen}/${key}`);
+    return [...behind, ...filled, ...hidden, ...inFront].map((id) => ({
+      id,
+      shown: drawn.includes(id),
+    }));
+  }
+
+  function partRow(id: string, shown: boolean): HTMLElement {
     const row = document.createElement("wuik-list-row");
     row.className = "workspace__part";
     row.setAttribute("role", "listitem");
-    row.dataset.part = part.id;
-    row.textContent = partLabel(part.id);
-    if (part.id === selected) row.setAttribute("selected", "");
-    row.addEventListener("click", () => preview.select(part.id));
+    row.dataset.part = id;
+    row.textContent = partLabel(id);
+    if (!shown) {
+      const tag = document.createElement("wuik-tag");
+      tag.slot = "end";
+      tag.textContent = t("parts.notShown", "Not shown");
+      row.appendChild(tag);
+    }
+    if (id === selected) row.setAttribute("selected", "");
+    row.addEventListener("click", () => preview.select(id));
     return row;
   }
 
@@ -522,6 +550,7 @@ export function renderWorkspaceShell(
       stack: commandStack,
       onEdited: afterEdit,
       files: () => getScreenpackDocument()?.files ?? {},
+      redraw: showFields,
     };
   }
 
@@ -530,6 +559,16 @@ export function renderWorkspaceShell(
   function showFields(): void {
     const doc = getScreenpackDocument();
     if (doc === null) return;
+    // An undo took away the element that was chosen.
+    if (
+      selected !== null &&
+      elementAt(selected) !== null &&
+      isEditable(screen) &&
+      findPart(doc.model, selected) === undefined
+    ) {
+      preview.select(null);
+      return;
+    }
     const context = formContext(doc.model);
     renderFieldsPanel(fieldsBody, {
       ...context,
@@ -537,7 +576,13 @@ export function renderWorkspaceShell(
       screen,
       editable: isEditable(screen),
       placeHost,
-      redraw: showFields,
+      onSelect(id) {
+        // The same id can be another element now (the one after the one taken away).
+        preview.select(null);
+        preview.select(id);
+        showFields();
+        showScreens();
+      },
     });
     renderStylesPanel(stylesBody, {
       ...context,
@@ -668,7 +713,6 @@ export function renderWorkspaceShell(
         showStageNotes();
         showFields();
       });
-      notice.replaceChildren();
       const done = document.createElement("p");
       done.textContent = t(
         "shell.madeMine",
@@ -681,7 +725,7 @@ export function renderWorkspaceShell(
               : copied.join(", "),
         },
       );
-      notice.appendChild(done);
+      showNotice(done);
     });
     stageNotes.append(text, button);
   }
@@ -754,6 +798,54 @@ export function renderWorkspaceShell(
     undoRedo.refresh();
   }
 
+  /** Puts a message in the bar under the toolbar, with a button that takes it away. */
+  function showNotice(...content: HTMLElement[]): void {
+    const close = textButton(
+      "ghost",
+      "close-notice",
+      t("shell.closeNotice", "Close"),
+    );
+    close.addEventListener("click", () => notice.replaceChildren());
+    const body = document.createElement("div");
+    body.className = "workspace__notice-body";
+    body.append(...content);
+    notice.replaceChildren(body, close);
+    // The workspace may be scrolled down to the fields, on a narrow screen: the message must be seen.
+    notice.scrollIntoView?.({ block: "nearest" });
+  }
+
+  function savedText(outcome: SaveOutcome & { status: "saved" }): string {
+    const files = outcome.changed.join(", ");
+    const count = String(outcome.changed.length);
+    const place = outcome.place;
+    const folderName = place?.name ?? "";
+    if (outcome.whole !== true) {
+      if (place?.kind === "archive") {
+        return t(
+          "save.savedArchive",
+          "Saved {{count}} file(s) in {{archive}}: {{files}}. Unpack it over your screenpack's folder.",
+          { count, archive: place.name, files },
+        );
+      }
+      return t("save.saved", "Saved {{count}} file(s): {{files}}", {
+        count,
+        files,
+      });
+    }
+    if (place?.kind === "archive") {
+      return t(
+        "save.savedWholeArchive",
+        "Saved the whole screenpack, {{count}} files, in {{archive}}. To play with it, unpack it in the game's screenpacks folder, then choose it in the game: Options, Appearance.",
+        { count, archive: place.name },
+      );
+    }
+    return t(
+      "save.savedWhole",
+      "Saved the whole screenpack, {{count}} files, in the folder {{folder}}. To play with it, put that folder in the game's screenpacks folder, then choose it in the game: Options, Appearance.",
+      { count, folder: folderName },
+    );
+  }
+
   function showSaveOutcome(outcome: SaveOutcome): void {
     notice.replaceChildren();
     const text = document.createElement("p");
@@ -768,17 +860,17 @@ export function renderWorkspaceShell(
         );
         break;
       case "saved":
-        text.textContent = t(
-          "save.saved",
-          "Saved {{count}} file(s): {{files}}",
-          {
-            count: String(outcome.changed.length),
-            files: outcome.changed.join(", "),
-          },
-        );
+        text.textContent = savedText(outcome);
         if (outcome.removed.length > 0) {
           text.textContent += ` ${t("save.removed", "Remove by hand: {{files}}", { files: outcome.removed.join(", ") })}`;
         }
+        break;
+      case "wrong-folder":
+        text.textContent = t(
+          "save.wrongFolder",
+          "Nothing was written: the folder {{folder}} holds no screenpack.json. Save again and choose the folder of this screenpack.",
+          { folder: outcome.folder },
+        );
         break;
       case "write-error":
         text.textContent = t(
@@ -792,19 +884,23 @@ export function renderWorkspaceShell(
           "save.refused",
           "The screenpack was not saved, because what you changed would not load:",
         );
-        notice.appendChild(text);
         const list = document.createElement("div");
         renderProblems(list, outcome.problems, problemActions);
-        notice.appendChild(list);
+        showNotice(text, list);
         return;
       }
     }
-    notice.appendChild(text);
+    showNotice(text);
   }
 
   saveButton.addEventListener("click", () => void save());
-  undoRedo.undoButton.addEventListener("click", () => afterEdit());
-  undoRedo.redoButton.addEventListener("click", () => afterEdit());
+  function afterUndoOrRedo(): void {
+    afterEdit();
+    showFields();
+    showScreens();
+  }
+  undoRedo.undoButton.addEventListener("click", afterUndoOrRedo);
+  undoRedo.redoButton.addEventListener("click", afterUndoOrRedo);
   shortcutsButton.addEventListener("click", () =>
     shortcutsDialog.toggleAttribute("open", true),
   );
@@ -842,13 +938,11 @@ export function renderWorkspaceShell(
       onSaveExport: () => void save(),
       onUndo: () => {
         undoRedo.undo();
-        afterEdit();
-        showFields();
+        afterUndoOrRedo();
       },
       onRedo: () => {
         undoRedo.redo();
-        afterEdit();
-        showFields();
+        afterUndoOrRedo();
       },
     });
   }
@@ -870,6 +964,16 @@ export function renderWorkspaceShell(
     const doc = getScreenpackDocument();
     if (doc === null) return;
     notice.replaceChildren();
+    if (doc.remarks !== undefined && doc.remarks.length > 0) {
+      const text = document.createElement("p");
+      text.textContent = t(
+        "shell.remarks",
+        "This screenpack opens, with these remarks:",
+      );
+      const list = document.createElement("div");
+      renderProblems(list, doc.remarks, problemActions);
+      showNotice(text, list);
+    }
     commandStack.clear();
     selected = null;
     screen = SCREEN_NAMES[0];

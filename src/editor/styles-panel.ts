@@ -9,6 +9,7 @@ import {
   fact,
   note,
   numberControl,
+  onFileOfKind,
   pairControl,
   selectControl,
   switchControl,
@@ -361,12 +362,12 @@ function fontControl(
     "aria-label",
     t("styles.addFont", "Add a font file from your computer"),
   );
-  add.addEventListener("wuik-files-selected", (event) => {
-    const file = (event as CustomEvent<{ files: File[] }>).detail.files[0];
-    if (file !== undefined) {
-      void addFontAndUse(options, file, [...base, "font"]);
-    }
+  const refused = document.createElement("p");
+  refused.className = "control-file__refused";
+  refused.setAttribute("role", "alert");
+  onFileOfKind(add, "font", refused, (file) => {
+    void addFontAndUse(options, file, [...base, "font"]);
   });
-  wrap.append(select, add);
+  wrap.append(select, add, refused);
   return wrap;
 }

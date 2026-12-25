@@ -22,7 +22,11 @@ beforeEach(async () => {
   expect((await openDefaultScreenpack({ bridgeOptions })).status).toBe(
     "opened",
   );
-  model = getScreenpackDocument()?.model as Model;
+  const doc = getScreenpackDocument();
+  if (doc === null) throw new Error("no document");
+  // As a folder of the person's own: a save writes what changed only.
+  doc.origin = "folder";
+  model = doc.model as Model;
   stack = new CommandStack();
   redraw = vi.fn();
 });

@@ -24,6 +24,7 @@ import {
   listControl,
   note,
   numberControl,
+  onFileOfKind,
   opacityControl,
   pairControl,
   scopeFields,
@@ -31,12 +32,26 @@ import {
   switchControl,
   textControl,
 } from "./controls.ts";
+import {
+  type ElementList,
+  type PictureSize,
+  addImageElement,
+  addRectElement,
+  addTextElement,
+  canMove,
+  elementAt,
+  fillScreen,
+  moveElement,
+  removeAllElements,
+  removeElement,
+} from "./elements.ts";
 import { ACCEPT } from "./files.ts";
 import { foldedSection } from "./folded-section.ts";
 import {
   type FormContext,
   addAndPoint,
   addSheetFromImage,
+  decodedSize,
   setValue,
   setValues,
   styleIds,
@@ -46,8 +61,8 @@ import { type Sheet, renderSheetPicker } from "./sheet-picker.ts";
 import { transitionFields } from "./transition-fields.ts";
 
 export interface FieldsPanelOptions extends FormContext {
-  /** The panel's forms changed what it shows (a frame renamed): draw it again. */
-  redraw?: () => void;
+  /** Chooses another part, or none: the element just added, or moved to another place of its list. */
+  onSelect?: (id: string | null) => void;
   /** Where the part's place (anchor, pivot, position, size) goes when it is not in the column: under the picture. */
   placeHost?: HTMLElement;
   /** The chosen part's id, `null` when none is. */
@@ -97,6 +112,9 @@ export function renderFieldsPanel(
     );
   }
   const id = options.id;
+  if (options.editable && elementAt(id) !== null) {
+    root.appendChild(elementActions(id, options, part));
+  }
   const base = ["screens", ...id.split("/")];
   const at = (key: string): string[] => [...base, key];
   const edit = (key: string, value: unknown): void =>
@@ -330,7 +348,8 @@ function contentFields(
   const styles = styleIds(options.model, options.screen).map(
     (style): [string, string] => [style, style],
   );
-  if (typeof part.text === "string") {
+  const isShape = part.type === "image" || part.type === "rect";
+  if (typeof part.text === "string" && !isShape) {
     fields.push(
       editable
         ? textControl("text", t("fields.text", "Text"), part.text, (value) =>
@@ -359,6 +378,13 @@ function contentFields(
     return { look: fields, sprite, transition };
   }
   if (part.type === "image" && typeof part.image === "string") {
+    // A still picture takes the place of the sprite sheet: an element shows one or the other.
+    const noSheet: [string[], unknown][] = [];
+    if (typeof part.sheet === "string" && part.sheet !== "") {
+      for (const key of ["sheet", "frame", "animation"]) {
+        noSheet.push([at(key), undefined]);
+      }
+    }
     fields.push(
       fileControl(
         "image",
@@ -366,9 +392,9 @@ function contentFields(
         "image",
         part.image,
         options.files(),
-        (path) => edit("image", path),
+        (path) => setValues(options, [[at("image"), path], ...noSheet]),
         (file) => {
-          void addAndPoint(options, "image", file, at("image"));
+          void addAndPoint(options, "image", file, at("image"), noSheet);
         },
       ),
     );
@@ -379,13 +405,22 @@ function contentFields(
   } else if (part.type === "image") {
     sprite.push(...newSheetFields(options, element));
   }
-  if (part.type === "rect" || part.type === "text") {
+  if (part.type === "image" && !part.sheet) {
+    fields.push(...tileFields(part, edit));
+  }
+  if (part.type === "rect") {
     fields.push(
       colourControl(
         "color",
         t("fields.colour", "Colour"),
         String(part.color ?? "#ffffff"),
         (value) => edit("color", value),
+      ),
+      numberControl(
+        "radius",
+        t("fields.radius", "Round corners (units)"),
+        Number(part.radius ?? 0),
+        (value) => edit("radius", Math.max(0, value ?? 0)),
       ),
     );
   }
@@ -405,6 +440,23 @@ function contentFields(
   }
   if (part.type !== undefined) {
     fields.push(
+      switchControl(
+        "visible",
+        t("fields.visible", "Shown"),
+        part.visible !== false,
+        (shown) => {
+          // Shown is the format's default, written as nothing.
+          if (shown) edit("visible", undefined);
+          else edit("visible", false);
+        },
+      ),
+    );
+  }
+  // The game says which side won on three screens only: elsewhere an element with a side is never drawn.
+  const ofScreen = elementAt(element.slice(1).join("/")) !== null;
+  const saysSide = SIDE_SCREENS.includes(options.screen) && ofScreen;
+  if (saysSide || (typeof part.side === "string" && part.side !== "")) {
+    fields.push(
       selectControl(
         "side",
         t("fields.shownFor", "Shown for"),
@@ -419,6 +471,202 @@ function contentFields(
     );
   }
   return { look: fields, sprite, transition };
+}
+
+// How a still picture fills its size: once, or repeated and moving.
+function tileFields(
+  part: PartNode,
+  edit: (key: string, value: unknown) => void,
+): HTMLElement[] {
+  const tile = String(part.tile || "none");
+  const fields = [
+    selectControl(
+      "tile",
+      t("fields.tile", "Repeated"),
+      tile,
+      [
+        ["none", t("tiles.none", "No: stretched to its size")],
+        ["x", t("tiles.x", "Across")],
+        ["y", t("tiles.y", "Down")],
+        ["both", t("tiles.both", "Across and down")],
+      ],
+      (value) => {
+        if (value === "none") edit("tile", undefined);
+        else edit("tile", value);
+      },
+    ),
+  ];
+  if (tile === "none") return fields;
+  const scroll = (
+    Array.isArray(part.scroll) ? part.scroll : [0, 0]
+  ) as number[];
+  fields.push(
+    pairControl(
+      "scroll",
+      t("fields.scroll", "Moves by (units a second)"),
+      [scroll[0], scroll[1]],
+      (across, down) => {
+        if (!across && !down) edit("scroll", undefined);
+        else edit("scroll", [across ?? 0, down ?? 0]);
+      },
+      {
+        firstLabel: t("fields.offsetX", "Across"),
+        secondLabel: t("fields.offsetY", "Down"),
+      },
+    ),
+  );
+  return fields;
+}
+
+function actionButton(
+  action: string,
+  text: string,
+  onClick: () => void,
+): HTMLElement {
+  const button = document.createElement("wuik-button");
+  button.setAttribute("variant", "secondary");
+  button.dataset.action = action;
+  button.textContent = text;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+// What can be done with an element of the screen's own, over its fields: take it away, change what it is
+// drawn over, make it cover the screen.
+function elementActions(
+  id: string,
+  options: FieldsPanelOptions,
+  part: PartNode,
+): HTMLElement {
+  const row = document.createElement("div");
+  row.className = "fields__actions";
+  row.append(
+    actionButton("remove-element", t("elements.remove", "Take away"), () => {
+      removeElement(options, id);
+      options.onSelect?.(null);
+    }),
+  );
+  for (const [action, text, by] of [
+    ["element-back", t("elements.back", "Send back"), -1],
+    ["element-forward", t("elements.forward", "Bring forward"), 1],
+  ] as const) {
+    const button = actionButton(action, text, () => {
+      const moved = moveElement(options, id, by);
+      if (moved !== null) options.onSelect?.(moved);
+    });
+    button.toggleAttribute("disabled", !canMove(options.model, id, by));
+    row.append(button);
+  }
+  if (part.type !== "text") {
+    row.append(
+      actionButton("fill-screen", t("elements.fill", "Fill the screen"), () => {
+        void fill(id, options, part);
+      }),
+    );
+  }
+  return row;
+}
+
+async function fill(
+  id: string,
+  options: FieldsPanelOptions,
+  part: PartNode,
+): Promise<void> {
+  const bytes = options.files()[String(part.image ?? "")];
+  let picture: PictureSize | null = null;
+  // A repeated picture has no proportions to keep.
+  if (bytes !== undefined && !part.tile) {
+    picture = await decodedSize(bytes);
+  }
+  fillScreen(options, id, picture);
+  options.redraw?.();
+}
+
+// The ways to put something of one's own on the screen, and to start it from nothing.
+function newElementFields(options: FieldsPanelOptions): HTMLElement[] {
+  let list: ElementList = "background";
+  const where = selectControl(
+    "newElementList",
+    t("elements.where", "Where"),
+    list,
+    [
+      ["background", t("elements.behind", "Behind the screen's parts")],
+      ["foreground", t("elements.inFront", "In front of the screen's parts")],
+    ],
+    (value) => {
+      list = value as ElementList;
+    },
+  );
+  const refused = document.createElement("p");
+  refused.className = "control-file__refused";
+  refused.setAttribute("role", "alert");
+  const picture = document.createElement("wuik-file-button");
+  picture.setAttribute("accept", ACCEPT.image);
+  picture.dataset.field = "addPicture";
+  picture.textContent = t("elements.addPicture", "Add a picture…");
+  onFileOfKind(picture, "image", refused, (file) => {
+    addImageElement(options, options.screen, list, file).then(
+      (id) => options.onSelect?.(id),
+      () => {
+        refused.textContent = t(
+          "elements.unreadable",
+          "{{name}} cannot be read as a picture.",
+          { name: file.name },
+        );
+      },
+    );
+  });
+  const row = document.createElement("div");
+  row.className = "fields__actions";
+  row.append(
+    picture,
+    actionButton("add-rect", t("elements.addRect", "Add a rectangle"), () =>
+      options.onSelect?.(addRectElement(options, options.screen, list)),
+    ),
+    actionButton("add-text", t("elements.addText", "Add a text"), () =>
+      options.onSelect?.(
+        addTextElement(
+          options,
+          options.screen,
+          list,
+          t("elements.newText", "New text"),
+        ),
+      ),
+    ),
+    actionButton(
+      "remove-all-elements",
+      t("elements.removeAll", "Take them all away"),
+      () => {
+        removeAllElements(options, options.screen, list);
+        options.redraw?.();
+      },
+    ),
+  );
+  return [where, row, refused];
+}
+
+// The screenpack's own name, author and version.
+function packFields(options: FieldsPanelOptions): HTMLElement[] {
+  const labels: [string, string][] = [
+    ["name", t("pack.name", "Name")],
+    ["author", t("pack.author", "Author")],
+    ["version", t("pack.version", "Version")],
+  ];
+  return labels.map(([key, label]) =>
+    textControl(
+      `pack.${key}`,
+      label,
+      String(options.model[key] ?? ""),
+      (value) => {
+        // The format takes no empty one: the box goes back to what it was.
+        if (value.trim() === "") {
+          options.redraw?.();
+          return;
+        }
+        setValue(options, [key], value.trim());
+      },
+    ),
+  );
 }
 
 // The frame or the animation of a sprite sheet an element shows, chosen by thumbnail among the sheet's own.
@@ -477,14 +725,19 @@ function newSheetFields(
   add.setAttribute("accept", ACCEPT.image);
   add.dataset.field = "newSheet";
   add.textContent = t("fields.newSheet", "New sprite sheet from an image…");
-  add.addEventListener("wuik-files-selected", (event) => {
-    const file = (event as CustomEvent<{ files: File[] }>).detail.files[0];
-    if (file !== undefined) {
-      void addSheetFromImage(options, name, file, element);
-    }
+  const refused = document.createElement("p");
+  refused.className = "control-file__refused";
+  refused.setAttribute("role", "alert");
+  onFileOfKind(add, "image", refused, (file) => {
+    void addSheetFromImage(options, name, file, element);
   });
-  return [input, add];
+  return [input, add, refused];
 }
+
+/** The one menu whose `order` and `hidden` the game reads (seen in the game: docs/fidelity.md). */
+const TEAM_MENU = "characterSelect/teamMenu";
+/** The screens on which the game says which side won or continues. */
+const SIDE_SCREENS = ["results", "continue", "victory"];
 
 const DIRECTIONS: [string, string][] = [
   ["vertical", "Vertical"],
@@ -569,9 +822,24 @@ function menuFields(
         asList(part.hidden),
         (values) => edit("hidden", values),
       ),
+      note(entriesNote(options.id)),
     );
   }
   return fields;
+}
+
+// What the two lists of entries do in the game: a menu's entries are named in no other place.
+function entriesNote(id: string | null): string {
+  if (id === TEAM_MENU) {
+    return t(
+      "fields.teamEntries",
+      "The entries are named single, simul, turns and tag.",
+    );
+  }
+  return t(
+    "fields.entriesNotUsed",
+    "The game does not use these two lists on this screen yet: it shows its own entries in its own order.",
+  );
 }
 
 function asList(value: unknown): string[] {
@@ -600,13 +868,21 @@ function screenFields(options: FieldsPanelOptions): HTMLElement[] {
       ),
     ),
   ];
+  const pack = foldedSection(
+    "pack",
+    t("pack.heading", "This screenpack"),
+    false,
+    "fields__section",
+  );
+  pack.body.append(...packFields(options));
+  fields.push(pack.details);
   if (!options.editable) {
     return fields;
   }
   const heading = document.createElement("h3");
   heading.className = "fields__heading";
   heading.textContent = t("fields.screenHeading", "This screen");
-  fields.push(heading);
+  fields.push(heading, ...newElementFields(options));
   const demo = asObject(screen.demo);
   if (demo !== undefined) {
     const set = (key: string, value: unknown): void =>

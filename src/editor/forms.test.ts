@@ -27,6 +27,8 @@ beforeEach(async () => {
   );
   const doc = getScreenpackDocument();
   if (doc === null) throw new Error("no document");
+  // As a folder of the person's own: a save writes what changed only.
+  doc.origin = "folder";
   model = doc.model;
   stack = new CommandStack();
   edited = vi.fn();
@@ -66,6 +68,7 @@ async function save(): Promise<Record<string, number>> {
   const outcome = await saveCurrentScreenpack({
     write: async (changed) => {
       Object.assign(written, changed);
+      return undefined;
     },
     bridgeOptions,
   });
@@ -777,5 +780,151 @@ describe("the elements a part holds, and the team menu's texts", () => {
     expect(getAt(model, [...base, "p1", "title", "offset"])).toEqual([-10, 15]);
     expect(getAt(model, [...base, "p2", "enemyTitle", "style"])).toBe("small");
     expect(getAt(model, [...base, "p2", "title", "offset"])).toEqual([-22, 16]);
+  });
+});
+
+/** The keys of the fields a part's form shows. */
+function fieldsOf(id: string, screen: string): string[] {
+  const root = document.createElement("div");
+  renderFieldsPanel(root, { ...context(), id, screen, editable: true });
+  return [...root.querySelectorAll<HTMLElement>("[data-field]")].map(
+    (field) => field.dataset.field ?? "",
+  );
+}
+
+describe("the fields a part has", () => {
+  it("are those the format takes: no text on a picture, no colour on a text", () => {
+    expect(fieldsOf("title/logo", "title")).not.toContain("text");
+    expect(fieldsOf("title/menu", "title")).not.toContain("cursor.text");
+    const random = fieldsOf("characterSelect/grid", "characterSelect");
+    expect(random).toContain("random.text");
+    expect(random).toContain("random.style");
+    expect(random).not.toContain("random.color");
+    expect(random).toContain("cell.color");
+    expect(random).not.toContain("cell.text");
+  });
+
+  it("ask for the side that won only where the game says one", () => {
+    expect(fieldsOf("title/background/0", "title")).not.toContain("side");
+    expect(fieldsOf("versus/background/0", "versus")).not.toContain("side");
+    expect(fieldsOf("results/background/0", "results")).toContain("side");
+    expect(fieldsOf("results/menu", "results")).not.toContain("cursor.side");
+  });
+
+  it("hide an element, repeat a picture and round a rectangle, each saved as the format writes it", async () => {
+    const root = document.createElement("div");
+    const show = (id: string, screen: string): void =>
+      renderFieldsPanel(root, { ...context(), id, screen, editable: true });
+
+    show("title/logo", "title");
+    change(root, "visible", { checked: false });
+    expect(getAt(model, ["screens", "title", "logo", "visible"])).toBe(false);
+    show("title/background/1", "title");
+    change(root, "tile", { value: "x" });
+    show("title/background/1", "title");
+    change(root, "scroll", { first: "4", second: "0" });
+    show("characterSelect/grid", "characterSelect");
+    change(root, "cell.radius", { value: "2" });
+
+    expect(await save()).toMatchObject({
+      "screens/title.json": expect.anything(),
+      "screens/characterSelect.json": expect.anything(),
+    });
+    show("title/logo", "title");
+    change(root, "visible", { checked: true });
+    expect(
+      getAt(model, ["screens", "title", "logo", "visible"]),
+    ).toBeUndefined();
+  });
+
+  it("put a still picture in place of a sprite sheet in one step", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "characterSelect/cursor",
+      screen: "characterSelect",
+      editable: true,
+    });
+    const cursor = ["screens", "characterSelect", "cursor", "p1"];
+    const before = structuredClone(getAt(model, cursor));
+
+    change(root, "p1.image", { value: "images/logo.png" }, "wuik-select");
+
+    expect(getAt(model, [...cursor, "image"])).toBe("images/logo.png");
+    expect(getAt(model, [...cursor, "sheet"])).toBeUndefined();
+    expect(getAt(model, [...cursor, "animation"])).toBeUndefined();
+    await save();
+    stack.undo();
+    expect(getAt(model, cursor)).toEqual(before);
+  });
+
+  it("offer the files the format takes, and say which ones when another is given", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/logo",
+      screen: "title",
+      editable: true,
+    });
+    const button = root.querySelector(
+      '[data-field="image"] wuik-file-button',
+    ) as HTMLElement;
+    expect(button.getAttribute("accept")).toBe(".png,.webp");
+
+    button.dispatchEvent(
+      new CustomEvent("wuik-files-selected", {
+        // What the kit's button sends for a file its `accept` leaves out.
+        detail: { files: [], rejected: [new File(["x"], "photo.JPG")] },
+      }),
+    );
+
+    expect(
+      root.querySelector('[data-field="image"] [role="alert"]')?.textContent,
+    ).toBe("photo.JPG cannot be used here: the game reads PNG and WebP.");
+    expect(stack.canUndo).toBe(false);
+  });
+
+  it("are drawn again once a file was added, so the choice shows it", async () => {
+    const root = document.createElement("div");
+    const redraw = vi.fn();
+    renderFieldsPanel(root, {
+      ...context(),
+      id: "title/logo",
+      screen: "title",
+      editable: true,
+      redraw,
+    });
+
+    root.querySelector('[data-field="image"] wuik-file-button')?.dispatchEvent(
+      new CustomEvent("wuik-files-selected", {
+        detail: { files: [new File(["x"], "mine.png")] },
+      }),
+    );
+
+    await vi.waitFor(() => expect(redraw).toHaveBeenCalled());
+    expect(getAt(model, ["screens", "title", "logo", "image"])).toBe(
+      "images/mine.png",
+    );
+  });
+});
+
+describe("the settings of a screen, no part chosen", () => {
+  it("name the screenpack, its author and its version, in the root file only", async () => {
+    const root = document.createElement("div");
+    renderFieldsPanel(root, {
+      ...context(),
+      id: null,
+      screen: "title",
+      editable: true,
+    });
+
+    change(root, "pack.name", { value: "Sunridge" });
+    change(root, "pack.author", { value: "Me" });
+    change(root, "pack.version", { value: " " });
+
+    expect(model.name).toBe("Sunridge");
+    expect(model.author).toBe("Me");
+    expect(model.version).not.toBe(" ");
+    expect(await save()).toEqual({ "screenpack.json": 2 });
   });
 });

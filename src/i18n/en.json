@@ -18,7 +18,10 @@
   "controls": {
     "addFile": "Add…",
     "addFileLong": "Add a file from your computer",
-    "colourOpacity": "Opacity of the colour"
+    "colourOpacity": "Opacity of the colour",
+    "notAFont": "{{name}} cannot be used here: the game reads TTF and OTF fonts.",
+    "notASound": "{{name}} cannot be used here: the game reads OGG sounds.",
+    "notAnImage": "{{name}} cannot be used here: the game reads PNG and WebP."
   },
   "directions": {
     "horizontal": "Horizontal",
@@ -34,6 +37,21 @@
     "none": "None",
     "scale": "Scale",
     "slide": "Slide"
+  },
+  "elements": {
+    "addPicture": "Add a picture…",
+    "addRect": "Add a rectangle",
+    "addText": "Add a text",
+    "back": "Send back",
+    "behind": "Behind the screen's parts",
+    "fill": "Fill the screen",
+    "forward": "Bring forward",
+    "inFront": "In front of the screen's parts",
+    "newText": "New text",
+    "remove": "Take away",
+    "removeAll": "Take them all away",
+    "unreadable": "{{name}} cannot be read as a picture.",
+    "where": "Where"
   },
   "errors": {
     "designTokensFailedBody": "The design system's tokens stylesheet didn't load. Try reloading the page; if this keeps happening, please report it.",
@@ -56,6 +74,7 @@
     "demoLifebar": "Show the lifebar in the demo",
     "direction": "Direction",
     "disabledStyle": "Disabled entry style",
+    "entriesNotUsed": "The game does not use these two lists on this screen yet: it shows its own entries in its own order.",
     "entryStyle": "Entry style",
     "flaggedStyle": "Flagged entry style",
     "frame": "Frame",
@@ -75,8 +94,10 @@
     "pivot": "Held by",
     "pivotSame": "Same as where it hangs from",
     "position": "Position",
+    "radius": "Round corners (units)",
     "rows": "Rows",
     "screenHeading": "This screen",
+    "scroll": "Moves by (units a second)",
     "sectionGrid": "Grid",
     "sectionLook": "Look",
     "sectionMenu": "Menu",
@@ -94,7 +115,9 @@
     "sortDescending": "Largest first",
     "spacing": "Space between entries",
     "style": "Text style",
+    "teamEntries": "The entries are named single, simul, turns and tag.",
     "text": "Text",
+    "tile": "Repeated",
     "transitionDelay": "Delay (ms)",
     "transitionEasing": "Easing",
     "transitionFrom": "Comes from",
@@ -103,6 +126,7 @@
     "transitionOut": "Leaves: effect",
     "transitionScale": "Starts at (share of its size)",
     "valueStyle": "Value style",
+    "visible": "Shown",
     "visibleEntries": "Entries shown at once",
     "width": "Width"
   },
@@ -115,6 +139,7 @@
     "noName": "Give the new screenpack a name first.",
     "noScreenpack": "No screenpack.json in that folder. A screenpack is a folder with a screenpack.json at its top.",
     "or": "or",
+    "otherFormat": "{{file}} is a MUGEN or Ikemen GO screenpack. This editor makes OpenKakutou screenpacks, another format: it cannot open or convert that one.",
     "readError": "A file could not be read: {{message}}",
     "reading": "Reading the screenpack…",
     "refused": "This screenpack cannot be opened:",
@@ -124,6 +149,12 @@
   "launchScreen": {
     "gist": "You get the twelve screens, the picture of each one, and the fields of the part you choose.",
     "intro": "Change how the game's screens look and save your screenpack without losing a comment: see each screen as the game draws it, move its parts, and every other line of the files stays as it was."
+  },
+  "pack": {
+    "author": "Author",
+    "heading": "This screenpack",
+    "name": "Name",
+    "version": "Version"
   },
   "parts": {
     "arrows": "Arrows",
@@ -149,6 +180,7 @@
     "menu": "Menu",
     "message": "Message",
     "name": "Name",
+    "notShown": "Not shown",
     "p1": "Player 1",
     "p2": "Player 2",
     "portrait": "Portrait",
@@ -174,8 +206,12 @@
     "refused": "The screenpack was not saved, because what you changed would not load:",
     "removed": "Remove by hand: {{files}}",
     "saved": "Saved {{count}} file(s): {{files}}",
+    "savedArchive": "Saved {{count}} file(s) in {{archive}}: {{files}}. Unpack it over your screenpack's folder.",
+    "savedWhole": "Saved the whole screenpack, {{count}} files, in the folder {{folder}}. To play with it, put that folder in the game's screenpacks folder, then choose it in the game: Options, Appearance.",
+    "savedWholeArchive": "Saved the whole screenpack, {{count}} files, in {{archive}}. To play with it, unpack it in the game's screenpacks folder, then choose it in the game: Options, Appearance.",
     "unchanged": "Nothing changed: nothing to save.",
-    "writeError": "The files could not be written: {{message}}"
+    "writeError": "The files could not be written: {{message}}",
+    "wrongFolder": "Nothing was written: the folder {{folder}} holds no screenpack.json. Save again and choose the folder of this screenpack."
   },
   "screens": {
     "characterSelect": "Character select",
@@ -222,6 +258,7 @@
   "shell": {
     "aspect": "Shape of the picture",
     "borrowed": "This screen comes from the default screenpack: you see it as the game draws it. Make it yours to change it.",
+    "closeNotice": "Close",
     "discard": {
       "discard": "Discard and open",
       "heading": "Discard your changes?",
@@ -237,6 +274,7 @@
     "openHeading": "Open another screenpack",
     "picture": "Picture",
     "pictureLabel": "Picture of the screen: Tab chooses a part, the arrow keys move it",
+    "remarks": "This screenpack opens, with these remarks:",
     "replay": "Replay the transitions",
     "screens": "Screens",
     "selection": "{{part}}: {{x}} across, {{y}} down",
@@ -250,6 +288,8 @@
       "side": "Side",
       "side1": "Player 1",
       "side2": "Player 2",
+      "team1": "Player 1's team menu",
+      "team2": "Player 2's team menu",
       "title": "Phase",
       "twoPlayers": "Two players"
     },
@@ -322,5 +362,11 @@
     "size": "Size (units of the picture's height)",
     "uppercase": "Capital letters",
     "where": "Where"
+  },
+  "tiles": {
+    "both": "Across and down",
+    "none": "No: stretched to its size",
+    "x": "Across",
+    "y": "Down"
   }
 }

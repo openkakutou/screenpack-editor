@@ -18,7 +18,10 @@
   "controls": {
     "addFile": "Ajouter…",
     "addFileLong": "Ajouter un fichier depuis votre ordinateur",
-    "colourOpacity": "Opacité de la couleur"
+    "colourOpacity": "Opacité de la couleur",
+    "notAFont": "{{name}} ne peut pas servir ici : le jeu lit les polices TTF et OTF.",
+    "notASound": "{{name}} ne peut pas servir ici : le jeu lit les sons OGG.",
+    "notAnImage": "{{name}} ne peut pas servir ici : le jeu lit le PNG et le WebP."
   },
   "directions": {
     "horizontal": "Horizontale",
@@ -34,6 +37,21 @@
     "none": "Aucun",
     "scale": "Échelle",
     "slide": "Glissement"
+  },
+  "elements": {
+    "addPicture": "Ajouter une image…",
+    "addRect": "Ajouter un rectangle",
+    "addText": "Ajouter un texte",
+    "back": "Reculer",
+    "behind": "Derrière les parties de l'écran",
+    "fill": "Remplir l'écran",
+    "forward": "Avancer",
+    "inFront": "Devant les parties de l'écran",
+    "newText": "Nouveau texte",
+    "remove": "Retirer",
+    "removeAll": "Tout retirer",
+    "unreadable": "{{name}} ne peut pas être lu comme une image.",
+    "where": "Où"
   },
   "errors": {
     "designTokensFailedBody": "La feuille de style du système de design ne s'est pas chargée. Rechargez la page ; si cela continue, merci de le signaler.",
@@ -56,6 +74,7 @@
     "demoLifebar": "Afficher la barre de vie dans la démo",
     "direction": "Direction",
     "disabledStyle": "Style d'une entrée désactivée",
+    "entriesNotUsed": "Le jeu n'utilise pas encore ces deux listes sur cet écran : il montre ses propres entrées dans son ordre.",
     "entryStyle": "Style d'une entrée",
     "flaggedStyle": "Style d'une entrée signalée",
     "frame": "Image",
@@ -75,8 +94,10 @@
     "pivot": "Tenu par",
     "pivotSame": "Comme là où elle est accrochée",
     "position": "Position",
+    "radius": "Coins arrondis (unités)",
     "rows": "Lignes",
     "screenHeading": "Cet écran",
+    "scroll": "Défile de (unités par seconde)",
     "sectionGrid": "Grille",
     "sectionLook": "Aspect",
     "sectionMenu": "Menu",
@@ -94,7 +115,9 @@
     "sortDescending": "Du plus grand au plus petit",
     "spacing": "Espace entre les entrées",
     "style": "Style de texte",
+    "teamEntries": "Les entrées se nomment single, simul, turns et tag.",
     "text": "Texte",
+    "tile": "Répétée",
     "transitionDelay": "Délai (ms)",
     "transitionEasing": "Courbe",
     "transitionFrom": "Vient de",
@@ -103,6 +126,7 @@
     "transitionOut": "Départ : effet",
     "transitionScale": "Démarre à (part de sa taille)",
     "valueStyle": "Style d'une valeur",
+    "visible": "Affiché",
     "visibleEntries": "Entrées visibles à la fois",
     "width": "Largeur"
   },
@@ -115,6 +139,7 @@
     "noName": "Donnez d'abord un nom au nouveau screenpack.",
     "noScreenpack": "Pas de screenpack.json dans ce dossier. Un screenpack est un dossier avec un screenpack.json à sa racine.",
     "or": "ou",
+    "otherFormat": "{{file}} est un screenpack MUGEN ou Ikemen GO. Cet éditeur crée des screenpacks OpenKakutou, un autre format : il ne peut ni ouvrir ni convertir celui-là.",
     "readError": "Un fichier n'a pas pu être lu : {{message}}",
     "reading": "Lecture du screenpack…",
     "refused": "Ce screenpack ne peut pas être ouvert :",
@@ -124,6 +149,12 @@
   "launchScreen": {
     "gist": "Vous avez les douze écrans, l'image de chacun, et les champs de la partie choisie.",
     "intro": "Changez l'apparence des écrans du jeu et enregistrez votre screenpack sans perdre un commentaire : voyez chaque écran comme le jeu le dessine, déplacez ses parties, et toutes les autres lignes des fichiers restent telles quelles."
+  },
+  "pack": {
+    "author": "Auteur",
+    "heading": "Ce screenpack",
+    "name": "Nom",
+    "version": "Version"
   },
   "parts": {
     "arrows": "Flèches",
@@ -149,6 +180,7 @@
     "menu": "Menu",
     "message": "Message",
     "name": "Nom",
+    "notShown": "Masqué",
     "p1": "Joueur 1",
     "p2": "Joueur 2",
     "portrait": "Portrait",
@@ -174,8 +206,12 @@
     "refused": "Le screenpack n'a pas été enregistré, car ce que vous avez changé ne se chargerait pas :",
     "removed": "À supprimer à la main : {{files}}",
     "saved": "{{count}} fichier(s) enregistré(s) : {{files}}",
+    "savedArchive": "{{count}} fichier(s) enregistré(s) dans {{archive}} : {{files}}. Décompressez-le par-dessus le dossier du screenpack.",
+    "savedWhole": "Screenpack complet enregistré, {{count}} fichiers, dans le dossier {{folder}}. Pour jouer avec, mettez ce dossier dans le dossier screenpacks du jeu, puis choisissez-le dans le jeu : Options, Apparence.",
+    "savedWholeArchive": "Screenpack complet enregistré, {{count}} fichiers, dans {{archive}}. Pour jouer avec, décompressez-le dans le dossier screenpacks du jeu, puis choisissez-le dans le jeu : Options, Apparence.",
     "unchanged": "Rien n'a changé : rien à enregistrer.",
-    "writeError": "Les fichiers n'ont pas pu être écrits : {{message}}"
+    "writeError": "Les fichiers n'ont pas pu être écrits : {{message}}",
+    "wrongFolder": "Rien n'a été écrit : le dossier {{folder}} ne contient pas de screenpack.json. Enregistrez à nouveau et choisissez le dossier de ce screenpack."
   },
   "screens": {
     "characterSelect": "Choix du personnage",
@@ -222,6 +258,7 @@
   "shell": {
     "aspect": "Forme de l'image",
     "borrowed": "Cet écran vient du screenpack par défaut : vous le voyez comme le jeu le dessine. Faites-en le vôtre pour le changer.",
+    "closeNotice": "Fermer",
     "discard": {
       "discard": "Abandonner et ouvrir",
       "heading": "Abandonner vos changements ?",
@@ -237,6 +274,7 @@
     "openHeading": "Ouvrir un autre screenpack",
     "picture": "Image",
     "pictureLabel": "Image de l'écran : Tab choisit une partie, les flèches la déplacent",
+    "remarks": "Ce screenpack s'ouvre, avec ces remarques :",
     "replay": "Rejouer les transitions",
     "screens": "Écrans",
     "selection": "{{part}} : {{x}} vers la droite, {{y}} vers le bas",
@@ -250,6 +288,8 @@
       "side": "Côté",
       "side1": "Joueur 1",
       "side2": "Joueur 2",
+      "team1": "Menu d'équipe du joueur 1",
+      "team2": "Menu d'équipe du joueur 2",
       "title": "Phase",
       "twoPlayers": "Deux joueurs"
     },
@@ -322,5 +362,11 @@
     "size": "Taille (unités de la hauteur de l'image)",
     "uppercase": "Majuscules",
     "where": "Où"
+  },
+  "tiles": {
+    "both": "Dans les deux sens",
+    "none": "Non : étirée à sa taille",
+    "x": "En largeur",
+    "y": "En hauteur"
   }
 }

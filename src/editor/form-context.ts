@@ -13,7 +13,6 @@ import type { FileMap, Model } from "../wasm/types.ts";
 import {
   FOLDER,
   type FileKind,
-  addFileAndSet,
   addFileAndSetMany,
   uniquePath,
 } from "./files.ts";
@@ -26,6 +25,8 @@ export interface FormContext {
   onEdited(): void;
   files(): FileMap;
   readBytes?: (file: File) => Promise<Uint8Array>;
+  /** The form shows something else now (a file was added, a frame renamed): draw it again. */
+  redraw?: () => void;
 }
 
 /** Sets a value of the model as a step. `undefined` removes the key. */
@@ -44,23 +45,28 @@ export function setValue(
   );
 }
 
-/** Takes a file from the person's computer into the screenpack's folder and points a field at it, as one step. */
+/**
+ * Takes a file from the person's computer into the screenpack's folder and points a field at it, as one
+ * step. `also` are other values the step sets (the sprite sheet a still picture takes the place of).
+ */
 export async function addAndPoint(
   context: FormContext,
   kind: FileKind,
   file: File,
   field: Path,
+  also: readonly (readonly [Path, unknown])[] = [],
 ): Promise<void> {
   const bytes = await (context.readBytes ?? readFileAsBytes)(file);
-  const path = uniquePath(context.files(), FOLDER[kind], file.name);
-  addFileAndSet(
+  const path = uniquePath(context.files(), FOLDER[kind], file.name, bytes);
+  addFileAndSetMany(
     context.stack,
     context.model,
     path,
     bytes,
-    field,
+    [[field, path], ...also],
     context.onEdited,
   );
+  context.redraw?.();
 }
 
 /** The ids of the text styles a screen can use: its own, then the root file's. */
@@ -94,7 +100,7 @@ export async function addFontAndUse(
   styleFont: Path,
 ): Promise<void> {
   const bytes = await (context.readBytes ?? readFileAsBytes)(file);
-  const path = uniquePath(context.files(), FOLDER.font, file.name);
+  const path = uniquePath(context.files(), FOLDER.font, file.name, bytes);
   const id = newFontId(context.model, file.name);
   addFileAndSetMany(
     context.stack,
@@ -107,6 +113,7 @@ export async function addFontAndUse(
     ],
     context.onEdited,
   );
+  context.redraw?.();
 }
 
 /** A path for a new sprite sheet's file, from the name the person gave it, not one the model has. */
@@ -125,11 +132,14 @@ export function newSheetPath(model: Model, name: string): string {
   return path;
 }
 
-async function decodedSize(
+/** The size of a picture in pixels, read by the browser. */
+export async function decodedSize(
   bytes: Uint8Array,
 ): Promise<{ width: number; height: number }> {
   const bitmap = await createImageBitmap(new Blob([bytes as BlobPart]));
-  return { width: bitmap.width, height: bitmap.height };
+  const size = { width: bitmap.width, height: bitmap.height };
+  bitmap.close();
+  return size;
 }
 
 /**
@@ -148,7 +158,7 @@ export async function addSheetFromImage(
 ): Promise<void> {
   const bytes = await (context.readBytes ?? readFileAsBytes)(file);
   const size = await measure(bytes);
-  const imagePath = uniquePath(context.files(), FOLDER.image, file.name);
+  const imagePath = uniquePath(context.files(), FOLDER.image, file.name, bytes);
   const sheetPath = newSheetPath(
     context.model,
     name === "" ? file.name.replace(/\.[^.]+$/, "") : name,
@@ -172,6 +182,7 @@ export async function addSheetFromImage(
     ],
     context.onEdited,
   );
+  context.redraw?.();
 }
 
 /** Sets several values of the model as one step (a frame chosen clears the animation, and the other way). `undefined` removes a key. */

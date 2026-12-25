@@ -46,9 +46,17 @@ The cursors' boxes (the title menu, the match setup, the options) are within one
 
 Nothing needed correcting in `screenpack/view`: no difference above a pixel was found. The samples the editor draws are now the game's own entries (the title's fifteen, the pause menu's six, the options' six, the match setup's four rows, "Player 1 wins", "Continue?", "Congratulations!", the error's text), with made-up names where the game shows a character's.
 
+## A screenpack made in the editor, played in the game
+
+Made from nothing with the editor (screenpack v0.17.0), saved, put in `screenpacks/` and chosen in `config/appearance.json`, then played by the native game (built with screenpack v0.17.0) at 1280 x 720 and compared by eye with the editor's picture, side by side (2026-12-25): the title (prompt and menu), the character select (one and two cursors, both on one cell), the versus, the results (player 2 winning) and the victory (reached with a mode of one short CPU fight) show the same pictures, texts and places; the title and the select at 960 x 720 too, the background cut at the sides. What the editor cannot show stays its own: stand-ins for portraits, made-up names, twenty characters where the game has four.
+
+Found in the game, not in the picture:
+- a menu's `order` and `hidden` lists do nothing on the title: the game reads the team menu's only (the form says so);
+- a side whose team menu is open has no portrait, name nor cursor: `draw` of screenpack v0.17.0 shows both (corrected in the library after it).
+
 ## Not compared
 
-- Victory: it appears after a whole ladder of fights was won (Arcade); a CPU that never loses was not beaten by the scripted keys. Its layout is the same code as the results screen's.
+- Victory was compared by eye only (above): its boxes were not measured.
 - A screen over the match (pause, move list) was compared by its text only; the cursor boxes of the character select and of the pause were not measured.
 - A menu whose cursor is past the first entries (the window of entries moves), and the options' other pages.
 - Portraits: the editor draws a stand-in panel, since a screenpack has no character.

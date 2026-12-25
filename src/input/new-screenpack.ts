@@ -16,6 +16,9 @@ export interface NewScreenpackDetails {
   version?: string;
 }
 
+/** The format asks for an author: not the default screenpack's, who did not make this one. */
+const NO_AUTHOR = "Anonymous";
+
 export type NewOutcome =
   | { status: "opened" }
   | { status: "no-name" }
@@ -32,6 +35,7 @@ export async function createNewScreenpack(
   const defaults = await loadDefaultPack(options.bridgeOptions);
   const model = structuredClone(defaults.model);
   model.name = name;
+  model.author = NO_AUTHOR;
   if (details.author !== undefined && details.author.trim() !== "") {
     model.author = details.author.trim();
   }
