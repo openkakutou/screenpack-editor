@@ -26,7 +26,7 @@ Requires Node.js `^20.19.0` or `>=22.12.0`.
 
 ```sh
 npm install
-npm run wasm:download -- v0.17.0   # the screenpack library's WebAssembly build, into public/wasm/screenpack/
+npm run wasm:download -- v0.18.0   # the screenpack library's WebAssembly build, into public/wasm/screenpack/
 npm run dev
 ```
 

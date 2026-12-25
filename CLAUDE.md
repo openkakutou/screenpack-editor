@@ -13,7 +13,7 @@ English — all documentation, backlog items, code comments and other generated 
 
 ## WASM dependency on `screenpack` <!-- keep -->
 
-Reading, checking, writing and drawing a screenpack is the `screenpack` Go library (github.com/openkakutou/screenpack), not reimplemented here: `load`, `resolve`, `save` and `create` (decision 005 there), and `draw` and `defaultFiles` (its `view` package, decision 006 there). This repo consumes its WebAssembly build, loaded client-side. `npm run wasm:download -- <version>` (e.g. `v0.17.0`) fetches the pinned release assets into `public/wasm/screenpack/` (gitignored).
+Reading, checking, writing and drawing a screenpack is the `screenpack` Go library (github.com/openkakutou/screenpack), not reimplemented here: `load`, `resolve`, `save` and `create` (decision 005 there), and `draw` and `defaultFiles` (its `view` package, decision 006 there). This repo consumes its WebAssembly build, loaded client-side. `npm run wasm:download -- <version>` (e.g. `v0.18.0`) fetches the pinned release assets into `public/wasm/screenpack/` (gitignored).
 
 **The current pin lives in exactly one place: the `wasm:download -- vX.Y.Z` argument in `.github/workflows/deploy-pages.yml`** (two steps: `build` and `visual`). Org policy: exact pins, bumped by the producer's own release step (roadmap `.vibe/decisions/016`). The pin must be a release that has `draw` and `defaultFiles`; when bumping by hand, also update the version in `README.md`.
 

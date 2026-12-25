@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Taking an element out of a list changes its own lines only in the saved file, and a wrong value is one problem of a refused save, not every field around it (both from `screenpack` v0.18.0; a test takes an element out of the default title and finds one line fewer).
 - The first save of a new screenpack wrote the files it was made from over the edits: what was changed was lost, and the save said it had worked. The edited files are written.
 - A screenpack started from the game's default one was saved without the files that had not changed: the folder was no screenpack and the game skipped it. Its first save writes every file.
 - A save wrote into any folder that was chosen. A whole screenpack now goes in a folder of its own name when the chosen one holds something (the game's `screenpacks` folder), and the changes of an opened one are refused by a folder with no `screenpack.json`.
@@ -28,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every element of a screen is in the list, those the picture does not show too ("Not shown": hidden, or of the side that did not win), so none of the default screenpack's is left behind unseen.
 - An element's "Shown" switch, a picture repeated and moving, a rectangle's round corners.
 - The screenpack's name, author and version.
-- The team menu of each player as a state of the character select (with `screenpack` after v0.17.0; until then the picture always shows player 1's, over the portrait, which the game never does).
+- The team menu of each player as a state of the character select (`screenpack` v0.18.0 draws the menu of the side asked for, in place of that side's cursor, portrait and name; v0.17.0 always drew player 1's over the portrait).
 - The remarks of the library on a screenpack that opens (the options' `tabs`, no longer used since `screenpack` v0.17.0).
 - A folder of a MUGEN or Ikemen GO screenpack (`system.def`) is named for what it is: another format, not opened nor converted.
 - After the first save, how to play with the screenpack; the notice can be closed.
@@ -36,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `screenpack` v0.17.0 (web and desktop builds) and `@openkakutou/web-ui-kit` 0.29.5.
+- `screenpack` v0.18.0 (web and desktop builds) and `@openkakutou/web-ui-kit` 0.29.5.
 - The same picture used on two screens is one file of the screenpack.
 
 ### Added

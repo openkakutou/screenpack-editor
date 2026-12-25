@@ -212,6 +212,34 @@ test.describe("screenpack editor screens", () => {
       .toBe(before);
   });
 
+  for (const side of ["1", "2"]) {
+    test(`the character select shows player ${side}'s team menu open, as the game does`, async ({
+      page,
+    }) => {
+      await startFromDefault(page);
+      await chooseScreen(page, "characterSelect");
+      await page
+        .locator(".workspace__control")
+        .nth(1)
+        .locator("select")
+        .selectOption(`team${side}`);
+      await waitForPicture(page);
+      await waitForVisualReady(page);
+
+      await expect(
+        page.locator('wuik-list-row[data-part="characterSelect/teamMenu"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator(
+          `wuik-list-row[data-part="characterSelect/portrait/p${side}"]`,
+        ),
+      ).toHaveCount(0);
+      await expect(page.locator(".preview__frame")).toHaveScreenshot(
+        `picture-characterSelect-team${side}.png`,
+      );
+    });
+  }
+
   test("the title shows in its press-start phase at 4:3, as the game's capture does", async ({
     page,
   }) => {

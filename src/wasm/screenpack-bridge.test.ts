@@ -112,6 +112,43 @@ describe("the screenpack bridge", () => {
     expect(ids).not.toContain("title/menu");
   });
 
+  it("draws the select with a side's team menu open and that side's portrait and name gone", async () => {
+    const files = await defaults();
+    const model = await loaded(files);
+
+    const first = await drawScreen(
+      files,
+      model,
+      "characterSelect",
+      800,
+      450,
+      5000,
+      { teamMenu: 1 },
+      options,
+    );
+    const second = await drawScreen(
+      files,
+      model,
+      "characterSelect",
+      800,
+      450,
+      5000,
+      { teamMenu: 2 },
+      options,
+    );
+
+    expect(first.ok && second.ok).toBe(true);
+    if (!first.ok || !second.ok) return;
+    const firstIds = first.drawing.parts.map((part) => part.id);
+    const secondIds = second.drawing.parts.map((part) => part.id);
+    expect(firstIds).toContain("characterSelect/teamMenu");
+    expect(firstIds).not.toContain("characterSelect/portrait/p1");
+    expect(firstIds).not.toContain("characterSelect/name/p1");
+    expect(secondIds).toContain("characterSelect/teamMenu");
+    expect(secondIds).not.toContain("characterSelect/portrait/p2");
+    expect(secondIds).toContain("characterSelect/portrait/p1");
+  });
+
   it("rejects a screen it does not know, as a failure and not an exception", async () => {
     const files = await defaults();
     const model = await loaded(files);

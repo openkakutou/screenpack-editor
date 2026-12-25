@@ -56,8 +56,8 @@ github.com/nicksnyder/go-i18n/v2 v2.5.1 h1:IxtPxYsR9Gp60cGXjfuR/llTqV8aYMsC472zD
 github.com/nicksnyder/go-i18n/v2 v2.5.1/go.mod h1:DrhgsSDZxoAfvVrBVLXoxZn/pN5TXqaDbq7ju94viiQ=
 github.com/niemeyer/pretty v0.0.0-20200227124842-a10e7caefd8e h1:fD57ERR4JtEqsWbfPhv4DMiApHyliiK5xCTNVSPiaAs=
 github.com/niemeyer/pretty v0.0.0-20200227124842-a10e7caefd8e/go.mod h1:zD1mROLANZcx1PVRCS0qkT7pwLkGfwJo4zjcN/Tysno=
-github.com/openkakutou/screenpack v0.17.0 h1:wi5k2IqnBk70NhptCHwy/3JwJwP6CP+c88hdEks2mds=
-github.com/openkakutou/screenpack v0.17.0/go.mod h1:M0IFfqVHrQc+aj9RKG3nYPAFL8C4ELe4diN4N3JXHUw=
+github.com/openkakutou/screenpack v0.18.0 h1:r/8iYqzs6o9g43+bm5bwu1WNYcgUcL4euwTURCCMwbA=
+github.com/openkakutou/screenpack v0.18.0/go.mod h1:M0IFfqVHrQc+aj9RKG3nYPAFL8C4ELe4diN4N3JXHUw=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/rymdport/portal v0.4.2 h1:7jKRSemwlTyVHHrTGgQg7gmNPJs88xkbKcIL3NlcmSU=

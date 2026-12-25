@@ -52,7 +52,7 @@ Made from nothing with the editor (screenpack v0.17.0), saved, put in `screenpac
 
 Found in the game, not in the picture:
 - a menu's `order` and `hidden` lists do nothing on the title: the game reads the team menu's only (the form says so);
-- a side whose team menu is open has no portrait, name nor cursor: `draw` of screenpack v0.17.0 shows both (corrected in the library after it).
+- a side whose team menu is open has no portrait, name nor cursor: `draw` of screenpack v0.17.0 showed player 1's menu over the portrait whatever the state; since v0.18.0 `draw` opens the menu of the side it is asked for (`teamMenu`) and the editor's picture shows what the game does (the editor's "Player 1's team menu" and "Player 2's team menu" choices on the character select). Not played again in the game since the correction.
 
 ## Not compared
 

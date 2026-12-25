@@ -4,7 +4,7 @@ go 1.26.1
 
 require (
 	fyne.io/fyne/v2 v2.8.1
-	github.com/openkakutou/screenpack v0.17.0
+	github.com/openkakutou/screenpack v0.18.0
 	golang.org/x/image v0.48.0
 )
 

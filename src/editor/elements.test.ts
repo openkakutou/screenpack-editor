@@ -152,6 +152,28 @@ describe("the elements of a screen", () => {
     expect(images()).toEqual(before);
   });
 
+  it("takes an element out of the default title and the saved file has one line fewer", async () => {
+    const title = "screens/title.json";
+    const decoder = new TextDecoder();
+    const before = getScreenpackDocument()?.files[title];
+    if (before === undefined) throw new Error("no title file");
+    const linesBefore = decoder.decode(before).split("\n").length;
+
+    removeElement(context, "title/background/1");
+    let written: Uint8Array | undefined;
+    const outcome = await saveCurrentScreenpack({
+      write: async (changed) => {
+        written = changed[title];
+        return undefined;
+      },
+      bridgeOptions,
+    });
+
+    expect(outcome, JSON.stringify(outcome)).toMatchObject({ status: "saved" });
+    if (written === undefined) throw new Error("the title was not written");
+    expect(decoder.decode(written).split("\n").length).toBe(linesBefore - 1);
+  });
+
   it("makes an element fill the screen from its centre", () => {
     fillScreen(context, "title/background/2", { width: 640, height: 480 });
 

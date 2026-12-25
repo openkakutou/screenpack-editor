@@ -1,5 +1,5 @@
 ---
-status: todo
+status: done
 ---
 # Take the screenpack release after v0.17.0
 
@@ -10,6 +10,6 @@ Three corrections of the library were made with the first screenpack made from n
 - `draw` opens a side's team menu when it is asked (`teamMenu`), as the game does; v0.17.0 always draws player 1's over the portrait.
 
 ## Acceptance Criteria
-- [ ] the pin is the new release (`deploy-pages.yml`, `README.md`, `desktop/go.mod`)
-- [ ] the baselines of the character select are made again (no team menu over the portrait), with one for a team menu
-- [ ] a test removes an element from the default title and finds one line fewer in the file
+- [x] the pin is the new release (`deploy-pages.yml`, `README.md`, `desktop/go.mod`)
+- [x] the baselines of the character select are made again (no team menu over the portrait), with one for a team menu
+- [x] a test removes an element from the default title and finds one line fewer in the file
